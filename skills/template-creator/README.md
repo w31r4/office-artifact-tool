@@ -10,7 +10,7 @@ The creator writes user templates below:
 ${OFFICE_ARTIFACT_HOME:-~/.office-artifact-tool}/skills/
 ```
 
-Set `OFFICE_ARTIFACT_HOME` to choose another local root. Each template keeps a verbatim copy of its Office reference and its PNG preview; choose an appropriate local storage location before creating one.
+Set `OFFICE_ARTIFACT_HOME` to choose another local root. Each template retains byte-identical copies of an accepted Office reference and PNG preview; choose an appropriate local storage location before creating one. The creator recursively scans input archives and PNG metadata first. It rejects an input or inherited template that carries a prohibited source identity rather than silently changing user-owned bytes.
 
 ## Create
 
@@ -54,4 +54,4 @@ $OFFICE_ARTIFACT_HOME/skills/artifact-template-<slug>/
     └── preview.png
 ```
 
-`artifact-template.json` records the supported kind and paths to the retained reference and preview. The creator validates that the reference is a structurally valid Office Open XML package for its extension, then validates PNG chunk structure and CRCs before copying the preview.
+`artifact-template.json` records the supported kind and paths to the retained reference and preview. The creator validates the reference as a structurally valid Office Open XML package, scans nested archives and PNG chunks for prohibited source identities, then validates PNG structure and CRCs before retaining accepted bytes.

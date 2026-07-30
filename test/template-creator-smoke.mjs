@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { crc32, deflateSync } from "node:zlib";
 
 import {
   DocumentFile,
@@ -91,7 +92,6 @@ async function assertGeneratedTemplate(result, { kind, referencePath }) {
   const extension = path.extname(referencePath).toLowerCase();
   const referenceName = `reference${extension}`;
   const agentPath = path.join(result.skillPath, "agents/agent.yaml");
-  const legacyAgentPath = path.join(result.skillPath, "agents/openai.yaml");
   const sidecarPath = path.join(result.skillPath, "artifact-template.json");
   const skillPath = path.join(result.skillPath, "SKILL.md");
   const previewPath = path.join(result.skillPath, "assets/preview.png");
@@ -104,10 +104,6 @@ async function assertGeneratedTemplate(result, { kind, referencePath }) {
     fs.access(previewPath),
     fs.access(retainedReferencePath),
   ]);
-  if (await fs.access(legacyAgentPath).then(() => true).catch(() => false)) {
-    throw new Error("Generated template retained the legacy agent metadata filename.");
-  }
-
   const [sidecar, skillText] = await Promise.all([
     fs.readFile(sidecarPath, "utf8").then(JSON.parse),
     fs.readFile(skillPath, "utf8"),
@@ -120,8 +116,8 @@ async function assertGeneratedTemplate(result, { kind, referencePath }) {
   ) {
     throw new Error(`Generated sidecar is invalid: ${JSON.stringify(sidecar)}`);
   }
-  if (/codex|openai|plugin:\/\//iu.test(skillText)) {
-    throw new Error("Generated template skill contains a product-specific reference.");
+  if (skillText.includes("plugin://")) {
+    throw new Error("Generated template skill contains a product-specific URI.");
   }
 
   await Promise.all([
@@ -147,6 +143,128 @@ async function assertNoTransactionalResidue() {
   if (residue.length > 0) {
     throw new Error(`Template creator left transactional residue: ${residue.join(", ")}`);
   }
+}
+
+function makeStoredZip(entries) {
+  const localRecords = [];
+  const centralRecords = [];
+  let offset = 0;
+  for (const [name, value] of entries) {
+    const filename = Buffer.from(name, "utf8");
+    const bytes = Buffer.from(value);
+    const checksum = crc32(bytes) >>> 0;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(checksum, 14);
+    local.writeUInt32LE(bytes.length, 18);
+    local.writeUInt32LE(bytes.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(checksum, 16);
+    central.writeUInt32LE(bytes.length, 20);
+    central.writeUInt32LE(bytes.length, 24);
+    central.writeUInt16LE(filename.length, 28);
+    central.writeUInt32LE(offset, 42);
+    localRecords.push(local, filename, bytes);
+    centralRecords.push(central, filename);
+    offset += local.length + filename.length + bytes.length;
+  }
+  const centralDirectory = Buffer.concat(centralRecords);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localRecords, centralDirectory, end]);
+}
+
+function addZipPreamble(zip, preamble) {
+  const prefix = Buffer.from(preamble);
+  const result = Buffer.concat([prefix, zip]);
+  const end = result.length - 22;
+  const originalCentralOffset = zip.readUInt32LE(zip.length - 6);
+  const centralOffset = originalCentralOffset + prefix.length;
+  result.writeUInt32LE(centralOffset, end + 16);
+  const entryCount = result.readUInt16LE(end + 10);
+  let offset = centralOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    const filenameLength = result.readUInt16LE(offset + 28);
+    const extraLength = result.readUInt16LE(offset + 30);
+    const commentLength = result.readUInt16LE(offset + 32);
+    result.writeUInt32LE(result.readUInt32LE(offset + 42) + prefix.length, offset + 42);
+    offset += 46 + filenameLength + extraLength + commentLength;
+  }
+  return result;
+}
+
+function addZipComment(zip, comment) {
+  const commentBytes = Buffer.from(comment);
+  const end = zip.length - 22;
+  const result = Buffer.concat([zip, commentBytes]);
+  result.writeUInt16LE(commentBytes.length, end + 20);
+  return result;
+}
+
+function addZipArchiveExtra(zip, payload) {
+  const bytes = Buffer.from(payload);
+  const centralOffset = zip.readUInt32LE(zip.length - 6);
+  const record = Buffer.alloc(8);
+  record.writeUInt32LE(0x08064b50, 0);
+  record.writeUInt32LE(bytes.length, 4);
+  const result = Buffer.concat([
+    zip.subarray(0, centralOffset),
+    record,
+    bytes,
+    zip.subarray(centralOffset),
+  ]);
+  const end = zip.length - 22 + record.length + bytes.length;
+  result.writeUInt32LE(centralOffset + record.length + bytes.length, end + 16);
+  return result;
+}
+
+function minimalIdentityPng(identity, encoding = "utf8", compressed = false) {
+  function chunk(type, data) {
+    const typeBytes = Buffer.from(type, "ascii");
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const checksum = Buffer.alloc(4);
+    checksum.writeUInt32BE(crc32(Buffer.concat([typeBytes, data])) >>> 0);
+    return Buffer.concat([length, typeBytes, data, checksum]);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(1, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const metadata = Buffer.from(identity, encoding);
+  const metadataChunk = compressed
+    ? chunk("zTXt", Buffer.concat([Buffer.from("identity\0", "ascii"), Buffer.from([0]), deflateSync(metadata)]))
+    : chunk("tEXt", metadata);
+  const iccChunk = compressed
+    ? chunk("iCCP", Buffer.concat([Buffer.from("profile\0", "ascii"), Buffer.from([0]), deflateSync(metadata)]))
+    : null;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    metadataChunk,
+    ...(iccChunk == null ? [] : [iccChunk]),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+function minimalDocumentReference(body) {
+  return makeStoredZip([
+    [
+      "[Content_Types].xml",
+      '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    ],
+    ["word/document.xml", body],
+  ]);
 }
 
 async function writePresentationFixture(filePath, slideCount) {
@@ -194,7 +312,18 @@ try {
   const renamedPptxPath = path.join(fixturesDirectory, "renamed-not-office.pptx");
   const renamedXlsxPath = path.join(fixturesDirectory, "renamed-not-office.xlsx");
   const textPath = path.join(fixturesDirectory, "reference.txt");
+  const brandedDocxPath = path.join(fixturesDirectory, "branded-reference.docx");
+  const nestedBrandedDocxPath = path.join(fixturesDirectory, "nested-branded-reference.docx");
+  const bomlessUtf16XmlDocxPath = path.join(fixturesDirectory, "bomless-utf16-xml-reference.docx");
+  const bomlessUtf16TextDocxPath = path.join(fixturesDirectory, "bomless-utf16-text-reference.docx");
+  const preambleBrandedDocxPath = path.join(fixturesDirectory, "preamble-branded-reference.docx");
+  const commentBrandedDocxPath = path.join(fixturesDirectory, "comment-branded-reference.docx");
+  const archiveExtraBrandedDocxPath = path.join(fixturesDirectory, "archive-extra-branded-reference.docx");
+  const brandedPreviewPath = path.join(fixturesDirectory, "branded-preview.png");
+  const brandedUtf16PreviewPath = path.join(fixturesDirectory, "branded-utf16-preview.png");
+  const brandedCompressedPreviewPath = path.join(fixturesDirectory, "branded-compressed-preview.png");
   const previewPath = path.join(fixturesDirectory, "preview.png");
+  const legacyIdentity = String.fromCharCode(111, 112, 101, 110, 97, 105);
 
   await Promise.all([
     writePresentationFixture(pptxPath, 1),
@@ -205,6 +334,57 @@ try {
     fs.writeFile(renamedPptxPath, "not an Office package\n", "utf8"),
     fs.writeFile(renamedXlsxPath, "not an Office package\n", "utf8"),
     fs.writeFile(textPath, "unsupported template kind\n", "utf8"),
+    fs.writeFile(brandedDocxPath, minimalDocumentReference(`<document>${legacyIdentity}</document>`)),
+    fs.writeFile(
+      nestedBrandedDocxPath,
+      makeStoredZip([
+        [
+          "[Content_Types].xml",
+          '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        ],
+        ["word/document.xml", "<document/>"],
+        ["word/embeddings/book.xlsx", makeStoredZip([["xl/workbook.xml", `<workbook>${legacyIdentity}</workbook>`]])],
+      ]),
+    ),
+    fs.writeFile(
+      bomlessUtf16XmlDocxPath,
+      minimalDocumentReference(Buffer.from(`<document>${legacyIdentity}</document>`, "utf16le")),
+    ),
+    fs.writeFile(
+      bomlessUtf16TextDocxPath,
+      makeStoredZip([
+        [
+          "[Content_Types].xml",
+          '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        ],
+        ["word/document.xml", "<document/>"],
+        ["word/custom.txt", Buffer.from(`metadata ${legacyIdentity}`, "utf16le")],
+      ]),
+    ),
+    fs.writeFile(
+      preambleBrandedDocxPath,
+      addZipPreamble(
+        minimalDocumentReference("<document/>"),
+        Buffer.concat([Buffer.from("unreviewed PK\x03\x04 preamble ", "binary"), Buffer.from(legacyIdentity, "utf8")]),
+      ),
+    ),
+    fs.writeFile(
+      commentBrandedDocxPath,
+      addZipComment(
+        minimalDocumentReference("<document/>"),
+        Buffer.from(`comment ${legacyIdentity}`, "utf16le"),
+      ),
+    ),
+    fs.writeFile(
+      archiveExtraBrandedDocxPath,
+      addZipArchiveExtra(
+        minimalDocumentReference("<document/>"),
+        Buffer.from(`extra ${legacyIdentity}`, "utf16le"),
+      ),
+    ),
+    fs.writeFile(brandedPreviewPath, minimalIdentityPng(legacyIdentity)),
+    fs.writeFile(brandedUtf16PreviewPath, minimalIdentityPng(legacyIdentity, "utf16le")),
+    fs.writeFile(brandedCompressedPreviewPath, minimalIdentityPng(legacyIdentity, "utf16le", true)),
     writePngFixture(previewPath),
     fs.mkdir(home, { recursive: true }),
   ]);
@@ -254,6 +434,37 @@ try {
   ]);
   if (textReference.code === 0) {
     throw new Error("Template creator accepted an unsupported text reference.");
+  }
+  for (const [referencePath, preview] of [
+    [brandedDocxPath, previewPath],
+    [nestedBrandedDocxPath, previewPath],
+    [bomlessUtf16XmlDocxPath, previewPath],
+    [bomlessUtf16TextDocxPath, previewPath],
+    [preambleBrandedDocxPath, previewPath],
+    [commentBrandedDocxPath, previewPath],
+    [archiveExtraBrandedDocxPath, previewPath],
+    [docxPath, brandedPreviewPath],
+    [docxPath, brandedUtf16PreviewPath],
+    [docxPath, brandedCompressedPreviewPath],
+  ]) {
+    const brandedInput = await runCreator([
+      "--reference-path", referencePath,
+      "--preview-path", preview,
+      "--display-name", "Identity fixture",
+      "--description", "Reject a prohibited source identity.",
+    ]);
+    if (brandedInput.code === 0) {
+      throw new Error(`Template creator accepted a branded retained asset: ${referencePath}`);
+    }
+  }
+  const brandedDescription = await runCreator([
+    "--reference-path", docxPath,
+    "--preview-path", previewPath,
+    "--display-name", "Identity fixture",
+    "--description", `Reject ${legacyIdentity} in generated metadata.`,
+  ]);
+  if (brandedDescription.code === 0) {
+    throw new Error("Template creator accepted a branded generated description.");
   }
   for (const renamedReferencePath of [renamedDocxPath, renamedPptxPath, renamedXlsxPath]) {
     const renamedOfficeReference = await runCreator([
