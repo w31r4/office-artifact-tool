@@ -56,16 +56,27 @@ export function slideNumberFromModuleName(filePath) {
   return Number.parseInt(match[1], 10);
 }
 
+export function runtimeNodeModulesCandidates() {
+  const values = [
+    process.env.OFFICE_ARTIFACT_NODE_MODULES,
+    process.env.OFFICE_ARTIFACT_RUNTIME_ROOT
+      ? path.join(process.env.OFFICE_ARTIFACT_RUNTIME_ROOT, "node", "node_modules")
+      : undefined,
+    ...(process.env.NODE_PATH || "").split(path.delimiter),
+  ];
+  return [...new Set(values
+    .filter((value) => typeof value === "string" && value.trim().length > 0)
+    .map((value) => path.resolve(value)))];
+}
+
 function defaultRuntimeNodeModules() {
-  return path.join(
-    process.env.HOME || process.cwd(),
-    ".cache",
-    "codex-runtimes",
-    ["codex", "primary", "runtime"].join("-"),
-    "dependencies",
-    "node",
-    "node_modules",
-  );
+  const candidates = runtimeNodeModulesCandidates();
+  if (candidates.length === 0) {
+    throw new Error(
+      "Office Artifact runtime is not configured. Set OFFICE_ARTIFACT_NODE_MODULES or OFFICE_ARTIFACT_RUNTIME_ROOT.",
+    );
+  }
+  return candidates[0];
 }
 
 function packageJsonPath(packageDir) {
@@ -152,12 +163,20 @@ function validateArtifactToolPackage(packageDir, context) {
 function findArtifactToolPackage() {
   return validateArtifactToolPackage(
     runtimePackagePath("office-artifact-tool"),
-    "the bundled Codex runtime office-artifact-tool package",
+    "the configured Office Artifact runtime package",
   );
 }
 
 function runtimePackagePath(packageName) {
-  return path.join(defaultRuntimeNodeModules(), ...packageName.split("/"));
+  const candidates = runtimeNodeModulesCandidates();
+  if (candidates.length === 0) {
+    return path.join(defaultRuntimeNodeModules(), ...packageName.split("/"));
+  }
+  const packagePaths = candidates.map((nodeModules) => (
+    path.join(nodeModules, ...packageName.split("/"))
+  ));
+  return packagePaths.find((candidate) => fsSync.existsSync(packageJsonPath(candidate)))
+    ?? packagePaths[0];
 }
 
 function findOptionalRuntimePackage(packageName) {

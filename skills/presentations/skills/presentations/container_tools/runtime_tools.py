@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) w31r4. All rights reserved.
-"""Helpers for public container_tools scripts to resolve Codex runtime dependencies."""
+"""Helpers for public container_tools scripts to resolve Office Artifact dependencies."""
 
 from __future__ import annotations
 
@@ -18,14 +18,16 @@ def _exe_names(name: str) -> list[str]:
 
 def _candidate_dependency_roots() -> list[Path]:
     roots: list[Path] = []
-    for env_name in (
-        "CODEX_RUNTIME_DEPENDENCIES",
-        "CODEX_WORKSPACE_DEPENDENCIES",
-        "CODEX_DEPENDENCIES",
-    ):
-        value = os.environ.get(env_name)
-        if value:
-            roots.append(Path(value).expanduser())
+
+    runtime_root = os.environ.get("OFFICE_ARTIFACT_RUNTIME_ROOT")
+    if runtime_root:
+        roots.append(Path(runtime_root).expanduser())
+
+    node_modules = os.environ.get("OFFICE_ARTIFACT_NODE_MODULES")
+    if node_modules:
+        node_modules_path = Path(node_modules).expanduser()
+        if node_modules_path.name == "node_modules" and node_modules_path.parent.name == "node":
+            roots.append(node_modules_path.parent.parent)
 
     executable = Path(sys.executable).resolve()
     for parent in executable.parents:
@@ -36,9 +38,7 @@ def _candidate_dependency_roots() -> list[Path]:
             roots.append(parent)
             break
 
-    roots.append(
-        Path.home() / ".cache" / "codex-runtimes" / "codex-primary-runtime" / "dependencies"
-    )
+    roots.append(Path("/opt/office-artifact-runtime"))
 
     seen: set[Path] = set()
     unique: list[Path] = []

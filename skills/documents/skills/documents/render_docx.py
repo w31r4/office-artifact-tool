@@ -20,8 +20,8 @@ TWIPS_PER_INCH: int = 1440
 def _default_macos_tmpdir_for_soffice() -> None:
     """Use a stable macOS temp base for LibreOffice work.
 
-    Codex desktop can launch Python with a per-app TMPDIR that causes headless
-    LibreOffice to abort. Normalize the renderer process to /private/tmp so
+    Some desktop launchers can start Python with a per-app TMPDIR that causes
+    headless LibreOffice to abort. Normalize the renderer process to /private/tmp so
     callers do not need to pass `env TMPDIR=/private/tmp ...`.
     """
 
@@ -44,18 +44,24 @@ def _default_macos_tmpdir_for_soffice() -> None:
 def _prepend_bundled_runtime_bin() -> None:
     runtime_bins: list[str] = []
 
+    configured_root = os.environ.get("OFFICE_ARTIFACT_RUNTIME_ROOT")
+    if configured_root:
+        runtime_bins.append(os.path.join(configured_root, "bin", "override"))
+
+    configured_node_modules = os.environ.get("OFFICE_ARTIFACT_NODE_MODULES")
+    if configured_node_modules:
+        normalized_node_modules = os.path.normpath(configured_node_modules)
+        if (
+            os.path.basename(normalized_node_modules) == "node_modules"
+            and os.path.basename(os.path.dirname(normalized_node_modules)) == "node"
+        ):
+            runtime_bins.append(
+                os.path.join(os.path.dirname(os.path.dirname(normalized_node_modules)), "bin", "override")
+            )
+
     python_root = os.path.dirname(os.path.dirname(sys.executable))
     if os.path.basename(python_root) == "python":
-        dependencies_root = os.path.dirname(python_root)
-        if os.path.basename(dependencies_root) == "dependencies":
-            runtime_bins.append(os.path.join(dependencies_root, "bin", "override"))
-
-    current = os.path.dirname(os.path.realpath(__file__))
-    while current and current != os.path.dirname(current):
-        if os.path.basename(current) == "codex-primary-runtime":
-            runtime_bins.append(os.path.join(current, "dependencies", "bin", "override"))
-            break
-        current = os.path.dirname(current)
+        runtime_bins.append(os.path.join(os.path.dirname(python_root), "bin", "override"))
 
     current_path = os.environ.get("PATH", "")
     path_entries = current_path.split(os.pathsep) if current_path else []

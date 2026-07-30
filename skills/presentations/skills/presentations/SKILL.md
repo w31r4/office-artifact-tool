@@ -9,7 +9,7 @@ Use this skill as reference material when creating or editing presentation slide
 
 ## Important Instructions
 
-- [HARD REQUIREMENT] Content quality and storytelling: before planning the deck, read and follow [Content Quality and Narrative Rules](references/content-rules.md) and [Presentation Style Guidelines](style_guidelines.md). Ensure the deck covers everything the user requested and forms a coherent, audience-appropriate narrative rather than a collection of disconnected facts.
+- [HARD REQUIREMENT] Content quality and storytelling: before planning the deck, read and follow [Presentation Style Guidelines](style_guidelines.md). Ensure the deck covers everything the user requested and forms a coherent, audience-appropriate narrative rather than a collection of disconnected facts.
 - [HARD REQUIREMENT] Audience-facing copy: visible slide content must be written for the intended audience, not for the person or model producing the deck. Do not expose planning notes, timing scaffolds, talk tracks, content-selection commentary, or other internal process language unless the user explicitly requests it.
 
 - Info density: avoid cramming low-value details onto a single slide. Prefer lower-density slides with high-value content.
@@ -65,22 +65,21 @@ The shared `builtin_templates_support/scripts/create-presentation.mjs` runner ca
 
 ## Workspace
 
-Use the chat mode supplied by Codex. If the chat is not projectless, use the
-project-backed layout.
+Use the workspace mode supplied by the active host. For project-backed work, keep scratch output outside the repository.
 
 Set:
 
 - `SKILL_DIR=<absolute path to this skill>`
-- `THREAD_ID=${CODEX_THREAD_ID:-manual-<timestamp-or-short-random-suffix>}`
+- `THREAD_ID=${OFFICE_ARTIFACT_THREAD_ID:-manual-<timestamp-or-short-random-suffix>}`
 - `TASK_SLUG=<sanitized task/deck slug>`
 - `TOPIC_SLUG=<sanitized final deck filename slug>`
 
 Select the remaining paths:
 
-| Chat | Scratch workspace | Final PPTX |
+| Workspace mode | Scratch workspace | Final PPTX |
 | --- | --- | --- |
-| Projectless | `$PWD/work/presentations/$TASK_SLUG` | User-requested path, otherwise `$PWD/outputs/$TOPIC_SLUG.pptx` |
-| Project-backed | `$SCRATCH_ROOT/codex-presentations/$THREAD_ID/$TASK_SLUG` | User-requested path, repository convention, or `<project-root>/outputs/$TOPIC_SLUG.pptx` |
+| Standalone | `$PWD/work/presentations/$TASK_SLUG` | User-requested path, otherwise `$PWD/outputs/$TOPIC_SLUG.pptx` |
+| Project-backed | `$SCRATCH_ROOT/office-presentations/$THREAD_ID/$TASK_SLUG` | User-requested path, repository convention, or `<project-root>/outputs/$TOPIC_SLUG.pptx` |
 
 For project-backed chats, use an external scratch directory supplied by the
 host. If none is supplied, compute `SCRATCH_ROOT` with
@@ -119,10 +118,8 @@ create generated planning files such as `slide-plan.md`.
 
 Choose the output path first:
 
-1. **Existing native Google Slides deck**: use the Google Drive plugin's Google
-   Slides skill. Do not round-trip it through a local PPTX unless the user asks.
-2. **Net-new native Google Slides deck**: build and verify a local PPTX with
-   this skill, then import it as described in Google Slides-Targeted Output.
+1. **Existing native Google Slides deck**: use a host-provided native Google Slides capability when available. Do not round-trip it through a local PPTX unless the user asks.
+2. **Net-new native Google Slides deck**: build and verify a local PPTX with this skill, then import it only when the host provides a supported native-presentation capability.
 3. **PowerPoint or local deck**: build or edit the PPTX with this skill.
 
 For every deck built with this skill, choose exactly one visual route. The first
@@ -144,15 +141,9 @@ over Grid Layout.
 
 ## Google Slides-Targeted Output
 
-For a net-new native Google Slides request, first read `routing/google_slides.md`, then create and verify a local `.pptx` with this skill. Produce the native Google Slides deliverable with the Google Drive plugin's current native-presentation import action and documented native Google Slides upload mode.
+For a net-new native Google Slides request, first read `routing/google_slides.md`, then create and verify a local `.pptx` with this skill. Produce the native Google Slides deliverable only through a host-provided import capability with a documented native-presentation upload mode.
 
-Do not use Computer Use, Browser Use, blank-Google-Slides creation plus Google
-Slides write APIs, or another direct-to-Slides construction path for net-new
-Google Slides unless the user explicitly asks for that alternate workflow. If
-the Google Drive plugin is unavailable, ask the user to install
-`google-drive@officer-curated`. If the plugin is available but presentation
-import is missing, ask the user to reinstall or refresh the Google Drive plugin
-before continuing with the native Google Slides deliverable.
+Do not use a browser, screen automation, blank-presentation creation plus direct write APIs, or another direct-to-Slides construction path unless the user explicitly asks for that alternate workflow. If native import is unavailable, deliver the verified local `.pptx` and explain that native handoff requires host support.
 
 The local `.pptx` creation and native import workflow above applies only to
 net-new Google Slides deliverables.
@@ -187,6 +178,10 @@ Use template-following mode only when a user-provided source PPTX supplies the
 layout, style, or template. Read `references/template-following.md`, use
 `$TMP_DIR` from the Workspace section, and set
 `TEMPLATE_PPTX="<absolute path to the user-provided PPTX>"`.
+
+Before authoring, read `artifact_tool/API_QUICK_START.md`, `artifact_tool/api/references/master.spec.md`, `artifact_tool/api/references/layout.spec.md`, `artifact_tool/api/references/inspect.md`, and `artifact_tool/api/references/cookbook/imported-deck.md`.
+
+Preserve the source deck's master → layout → slide hierarchy. Inspect masters and layouts before editing; edit slides for one-offs, layouts for repeated changes, and masters only for intentional global changes. Reuse inherited layouts and placeholders rather than flattening them into slide-local overlays, then render representative descendants after a layout or master change.
 
 Preserve the source deck's typography, palette, spacing, layout, placeholders,
 footers, page markers, and brand chrome unless the user explicitly asks to
@@ -248,34 +243,10 @@ Return a short user-visible summary of the completed deck. Mention the sources c
 used if research informed the deck. Do not attach scratch plans, previews,
 layout JSON, or temporary assets unless the user asks for them.
 
-## Codex App final response citations
+## Final response references
 
-Use the inline form `:codex-file-citation{...}` and place each citation immediately after the claim it supports.
+Use the active host's file-reference syntax only when that host explicitly provides one. Otherwise return a standalone Markdown link or final deck path.
 
-For read-only Q&A, cite the source deck. For a successful edit or creation, cite the final delivered deck. For a no-op edit, cite the inspected source deck.
+For read-only Q&A, identify the inspected source deck and the slides supporting the answer. For edits, identify the final delivered deck and every materially changed slide when the host can express slide-level references.
 
-For read-only Q&A, inspect the complete relevant slide, including callouts, the exact question or prompt, chart or table titles, displayed totals or sample sizes, and source or methodology footers. State the direct answer first and cite each distinct evidence-bearing object when exact IDs are available.
-
-Unless the user requests an in-place edit, preserve the input PPTX and export a distinct edited copy. Cite every changed slide in the final response. If no requested content is found and no output is modified, cite the inspected source deck with a plain file citation.
-
-For creation, include exactly one standalone Markdown link to the final delivered PPTX. Do not add a file, slide, or object citation.
-
-Use slide citations when slide numbers come from the latest rendered or inspected cited deck:
-
-```text
-:codex-file-citation{path="/abs/path/deck.pptx" artifact_kind="presentation" slide_number="3"}
-```
-
-Include `slide_id` only when artifact-tool inspection provides the exact stable `sl/...` ID and stable navigation matters:
-
-```text
-:codex-file-citation{path="/abs/path/deck.pptx" artifact_kind="presentation" slide_number="1" slide_id="sl/gs5z1kshq0xv"}
-```
-
-For a concrete chart, table, image, diagram, or callout, include `object_id` only when inspection provides the exact ID and you can add a useful label:
-
-```text
-:codex-file-citation{path="/abs/path/deck.pptx" artifact_kind="presentation" slide_number="1" slide_id="sl/gs5z1kshq0xv" object_id="ch/pz9t1r3ka8vn" label="ARR by segment chart"}
-```
-
-Do not cite internal previews, contact sheets, layout JSON, source notes, scratch files, builders, manifests, or QA outputs unless asked. If slide or object IDs are not reliable, cite the slide without object detail rather than guessing.
+Unless the user requests an in-place edit, preserve the input PPTX and export a distinct edited copy. For creation, return exactly one standalone Markdown link to the final delivered PPTX. Do not expose internal previews, contact sheets, layout JSON, source notes, scratch files, builders, manifests, or QA outputs unless the user asks.

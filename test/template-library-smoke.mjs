@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const packageRoot = path.resolve(import.meta.dirname, "..");
+process.env.OFFICE_ARTIFACT_NODE_MODULES ??= path.dirname(packageRoot);
 const libraryRoot = path.join(
   packageRoot,
   "skills/presentations/skills/presentations/assets/builtin_templates/grid-layout-library",

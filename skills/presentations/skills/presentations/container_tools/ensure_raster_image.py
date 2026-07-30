@@ -6,9 +6,9 @@ preview image assets extracted from PowerPoint files.
 
 
 Dependencies used by this tool:
-- Codex runtime Node + sharp: SVG/SVGZ rasterization
-- Codex runtime Poppler + pdf2image: PDF rasterization (first page)
-- Codex runtime Pillow: TIFF/JPEG XR output bridging
+- Office Artifact runtime Node + sharp: SVG/SVGZ rasterization
+- Office Artifact runtime Poppler + pdf2image: PDF rasterization (first page)
+- Office Artifact runtime Pillow: TIFF/JPEG XR output bridging
 - libheif-examples: heif-convert for HEIC/HEIF -> PNG
 - jxr-tools (or libjxr-tools on older distros): JxrDecApp for JPEG XR (JXR/WDP)
 """

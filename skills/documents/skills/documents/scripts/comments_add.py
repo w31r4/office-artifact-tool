@@ -217,7 +217,7 @@ def main() -> None:
     )
     ap.add_argument("in_docx")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--author", default="ChatGPT")
+    ap.add_argument("--author", default="Office Artifact Tool")
     ap.add_argument(
         "--add",
         action="append",

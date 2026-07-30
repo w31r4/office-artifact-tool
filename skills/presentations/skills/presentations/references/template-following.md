@@ -3,11 +3,15 @@
 Use when the user provides an existing PPTX, asks to follow a presentation, or
 attaches a PPTX that is clearly or implicitly a template.
 
+This workflow augments the main skill's Workspace, Implementation, QA, and final-response requirements. Before authoring, read `artifact_tool/API_QUICK_START.md`, `artifact_tool/api/references/master.spec.md`, `artifact_tool/api/references/layout.spec.md`, `artifact_tool/api/references/inspect.md`, and `artifact_tool/api/references/cookbook/imported-deck.md`.
+
 This is the entire template-following mode. Do not run template codegen, do not
 build or consume a reusable template registry, and do not rebuild a fresh deck
 from palette, fonts, screenshots, or vibes. Use a source slide inventory only:
 inspect every source slide, choose source slides for the requested output,
 duplicate those source slides, and edit the copied elements in place.
+
+Preserve the source deck's master → layout → slide hierarchy. Inspect masters and layouts before editing; edit slides for one-offs, layouts for repeated changes, and masters only for intentional global changes. Reuse inherited layouts and placeholders rather than flattening them into slide-local overlays, then render representative descendants after a layout or master change.
 
 Store every template-following intermediate named in this reference under
 `$TMP_DIR`. Only `FINAL_PPTX` may be written outside `$TMP_DIR`.
@@ -33,7 +37,8 @@ Store every template-following intermediate named in this reference under
    placeholder; never leave empty PowerPoint placeholders in the final deck,
    even if PNG renders hide them.
 8. Export PNGs, layout JSON, and PPTX for QA.
-9. Deliver the edited copy and mention the sources cited or used.
+9. Add or preserve `[Sources]` blocks in speaker notes for externally sourced assets and non-trivial claims.
+10. Deliver the edited copy using the main skill's final-reference requirements and mention the sources cited or used.
 
 The production load/export path is artifact-tool:
 

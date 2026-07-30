@@ -1,17 +1,11 @@
 # Presentations
 
-Presentations is the file-type wrapper plugin for presentation slide deck workflows.
+Presentations provides local slide-deck artifact workflows.
 
-This plugin is bundled into the Codex primary runtime.
+## Included skill
 
-## Included Skills
-
-- `Presentations`: create, edit, render, verify, and export editable PowerPoint and Google Slides presentation decks.
+- `Presentations`: create, edit, render, verify, and export editable PowerPoint and PPTX decks. Native cloud-presentation handoff is optional and requires a host-provided import capability.
 
 ## Discoverability
 
-Use this plugin for presentation-oriented terms from the file-type naming model: slides, deck, PowerPoint, Google Slides, presentation, presentations, PPT, and `.pptx`.
-
-## Source And Copy Flow
-
-This plugin package is generated from `lib/artifacts/skills` and copied into `plugins/presentations` through `lib/artifacts/skills/mapping.json`.
+Use this package for presentation-oriented requests such as slides, deck, PowerPoint, presentation, PPT, and `.pptx`.

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const EMBEDDED_FONT_DECODER_SHA256 =
-  "e84b106e4b664cc7d6722092cc22deb17b71c4df8d9c42676203e97da4c1586d";
+  "2016247f5d2e9a95d3134846b7e667c6d718992172a3e92031750bb31efde2d9";
 
 async function assertExists(relativePath) {
   const absolutePath = path.join(packageRoot, relativePath);

@@ -165,7 +165,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Add tracked replacement edits (best-effort)")
     ap.add_argument("in_docx")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--author", default="ChatGPT")
+    ap.add_argument("--author", default="Office Artifact Tool")
     ap.add_argument(
         "--replace",
         action="append",

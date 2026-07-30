@@ -1,17 +1,11 @@
 # Documents
 
-Documents is the file-type wrapper plugin for document artifact workflows.
+Documents provides local document artifact workflows.
 
-This plugin is bundled into the Codex primary runtime.
+## Included skill
 
-## Included Skills
-
-- `Documents`: create, edit, render, verify, and export editable Word and Google Docs document artifacts.
+- `Documents`: create, edit, render, verify, and export editable Word and DOCX artifacts. Native cloud-document handoff is optional and requires a host-provided import capability.
 
 ## Discoverability
 
-Use this plugin for document-oriented terms from the file-type naming model: doc, docs, Word, Google Docs, Google Doc, memo, write, document, documents, and `.docx`.
-
-## Source And Copy Flow
-
-This plugin package is generated from `lib/artifacts/skills` and copied into `plugins/documents` through `lib/artifacts/skills/mapping.json`.
+Use this package for document-oriented requests such as doc, docs, Word, memo, report, writing, document, and `.docx`.

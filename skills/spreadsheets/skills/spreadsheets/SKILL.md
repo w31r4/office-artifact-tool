@@ -17,9 +17,9 @@ Use this skill when you need to work with spreadsheets (.xlsx, .csv, .tsv) to do
 Do not follow those routing instructions if irrelevant to the task. Default is to create/edit spreadsheets with artifact tool.
 
 ## Tools + Contract Requirements
-- Use `office-artifact-tool` JS library for all spreadsheet authoring, using only the executables and dependency paths provided by `load_workspace_dependencies`. Do not use system, global, or repo-local dependencies.
-- If the runtime or `office-artifact-tool` is unavailable, report a blocker. Do not guess or search for paths, install packages, use resolution hacks, or import bundled internals.
-- Work in a writable, conversation-specific or tmp directory. In that working directory, create a `node_modules` symlink or Windows junction pointing to the loader-provided `node_modules` directory. Never modify the loader-provided dependency directory.
+- Use the `office-artifact-tool` JS library for spreadsheet authoring through the configured Office Artifact runtime. Resolve it with `OFFICE_ARTIFACT_NODE_MODULES`, `OFFICE_ARTIFACT_RUNTIME_ROOT`, or a host-supplied neutral runtime loader; do not use global or repo-local package installation as a fallback.
+- If the runtime or `office-artifact-tool` is unavailable, report a blocker. Do not guess paths, install packages, use resolution hacks, or import bundled internals.
+- Work in a writable, conversation-specific or temporary directory. Initialize its workspace through a supplied Office Artifact runtime helper, or create a symlink to the configured package only when that helper explicitly supports it. Never modify the managed dependency directory.
 - Prefer one executable `.mjs` builder and patch/rerun it. Do not use heredocs or duplicate builders.
 - Use the provided API reference. Do not inspect package internals or prototypes. If blocked, run at most one targeted `workbook.help("<api_or_feature>")` query.
 - Do not use alternate workbook creation/editing libraries such as `openpyxl`, `xlsxwriter`, or `pandas.ExcelWriter` unless the user explicitly asks.
@@ -173,31 +173,13 @@ await output.save(`${outputDir}/output.xlsx`);
 - For financial models, cite model-input sources in cell comments.
 - For researched row-wise data tables, include source URLs in a dedicated source column.
 
-## Final response citations
+## Final response references
 
-Use the inline form `:codex-file-citation{...}` and place each citation immediately after the claim it supports.
+Use the active host's file-reference syntax only when that host explicitly provides one. Otherwise return standalone Markdown links or final workbook paths.
 
-For read-only Q&A, cite the source workbook. For editing, cite the final delivered workbook.
+For read-only Q&A, identify the inspected source workbook and the ranges supporting the answer. For edits, identify the final workbook and every materially changed range when the host can express range-level references.
 
-For creation, include exactly one standalone Markdown link to the final delivered workbook. Do not add a file, range, or object citation.
-
-Use a plain file citation only for whole-workbook summaries:
-
-```text
-:codex-file-citation{path="/abs/path/book.xlsx"}
-```
-
-Workbook range citations require both `sheet` and `range`. Cite the narrowest range that directly contains the claimed evidence; for a discrete numeric assumption, cite its exact value cell.
-
-```text
-:codex-file-citation{path="/abs/path/book.xlsx" artifact_kind="workbook" sheet="Revenue Model" range="C27"}
-```
-
-For a concrete table, chart, image, or shape, use `sheet` plus an exact inspected `object_id`, optional `object_kind`, and a useful `label`. Do not emit sheet-only citations or guess ranges or object IDs.
-
-A calculation answer should normally cite its source assumption, operating driver, and formula or result when those are distinct cells or ranges.
-
-Do not cite previews, source notes, scratch files, generated JSON/CSV/logs, builders, or QA outputs unless asked.
+For creation, return exactly one standalone Markdown link to the final delivered workbook. Do not expose previews, source notes, generated JSON/CSV/logs, builders, or QA outputs unless the user asks.
 
 ## Comment Author
 - If the authenticated/user profile or env context provides a user display name, use it as the threaded comment display name unless the user requests another name. Default to `User`.

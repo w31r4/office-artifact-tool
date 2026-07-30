@@ -1,18 +1,15 @@
 # Spreadsheets
 
-Spreadsheets is the file-type wrapper plugin for spreadsheet artifact workflows, Google Sheets-ready workbooks, and Microsoft Excel live control.
+Spreadsheets provides local spreadsheet artifact workflows.
 
-This plugin is bundled into the Codex primary runtime.
+## Included skill
 
-## Included Skills
-
-- `Spreadsheets`: create, edit, analyze, visualize, render, and export spreadsheet files such as `.xlsx`, `.xls`, `.csv`, and `.tsv`, including Google Sheets-targeted workbooks that should be authored locally before import.
-- `excel-live-control`: inspect, edit, verify, and control an open Microsoft Excel workbook through the ChatGPT add-in or a connected Excel session.
+- `Spreadsheets`: create, edit, analyze, visualize, render, and export `.xlsx`, `.xls`, `.csv`, and `.tsv` files. Native cloud-spreadsheet handoff is optional and requires a host-provided import capability.
 
 ## Discoverability
 
-Use this plugin for spreadsheet-oriented terms from the file-type naming model: sheet, sheets, Google Sheets, Excel, CSV, model, spreadsheet, spreadsheets, workbook, tracker, and `.xlsx`.
+Use this package for spreadsheet-oriented requests such as sheet, sheets, Excel, CSV, model, spreadsheet, workbook, tracker, and `.xlsx`.
 
-## Source And Copy Flow
+## Live-control reference
 
-This plugin package is generated from `lib/artifacts/skills` and copied into `plugins/spreadsheets` through `lib/artifacts/skills/mapping.json`.
+`../../references/excel-live-control/CONTRACT.md` records a future host-integration design. It is not an installed skill and does not enable control of a running Excel application.

@@ -33,23 +33,27 @@ function requireArg(args, key) {
   return value;
 }
 
-function defaultRuntimeNodeModules() {
-  return path.join(
-    process.env.HOME || process.cwd(),
-    ".cache",
-    "codex-runtimes",
-    "codex-primary-runtime",
-    "dependencies",
-    "node",
-    "node_modules",
-  );
+function configuredRuntimeNodeModules() {
+  const candidates = [
+    process.env.OFFICE_ARTIFACT_NODE_MODULES,
+    process.env.OFFICE_ARTIFACT_RUNTIME_ROOT
+      ? path.join(process.env.OFFICE_ARTIFACT_RUNTIME_ROOT, "node", "node_modules")
+      : undefined,
+    ...(process.env.NODE_PATH || "").split(path.delimiter),
+  ].filter((value) => typeof value === "string" && value.trim().length > 0);
+  if (candidates.length === 0) {
+    throw new Error(
+      "Office Artifact runtime is not configured. Set OFFICE_ARTIFACT_NODE_MODULES or OFFICE_ARTIFACT_RUNTIME_ROOT.",
+    );
+  }
+  return path.resolve(candidates[0]);
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const input = path.resolve(requireArg(args, "input"));
   const output = path.resolve(requireArg(args, "output"));
-  const nodeModules = process.env.NODE_PATH || defaultRuntimeNodeModules();
+  const nodeModules = configuredRuntimeNodeModules();
   const requireFromRuntime = createRequire(path.join(nodeModules, "__runtime__.cjs"));
   const sharp = requireFromRuntime("sharp");
 

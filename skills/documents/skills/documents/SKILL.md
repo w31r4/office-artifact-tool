@@ -11,14 +11,14 @@ them visually.
 
 ## Tools + Contract
 
-- Use Codex workspace dependencies for docx artifact work: resolve them through the workspace dependency loader or runtime skill, then treat the returned Node/Python runtimes and package directory as authoritative. Do not use system `node`, system `python`, global npm packages, or repo-local installs.
+- Use Office Artifact runtime dependencies for DOCX work. Resolve the Node/Python runtime through the neutral runtime loader or `OFFICE_ARTIFACT_*` configuration, then treat the returned runtime and package directory as authoritative. Do not use global npm packages or modify the managed dependency directory.
 - For document creation and deterministic OOXML edits, it is still acceptable to use the bundled Python/OOXML helper scripts in this skill package when the JS surface is incomplete.
 - Run any builder or helper file from a writable workspace or temp directory, not from the managed dependency directory itself.
 - Final user-facing responses should describe only the requested document result. Do not link QA intermediates unless the user explicitly asks for them.
 
 ## Google Docs-targeted output
 
-For a net-new Google Docs request, create and visually verify a local `.docx` with this skill first. The native Google Docs deliverable must then be produced by the Google Drive plugin's document import action, `mcp__codex_apps__google_drive_import_document`, with `upload_mode: "native_google_docs"`.
+For a net-new native Google Docs request, create and visually verify a local `.docx` first. Hand it to a host-provided Google Drive import capability only when that capability is available, using the host's documented native-document upload mode.
 
 Before rendering or importing any Google Docs-targeted DOCX, run the deterministic title sanitizer:
 
@@ -29,9 +29,9 @@ python scripts/google_docs_title_sanitize.py sanitized.docx --check
 
 Use the sanitized DOCX for render QA and native Google Docs import. This is not a style preference or prose reminder: the sanitizer removes Word `Title` paragraph-style border residue, direct title-paragraph borders, and leading title-block paragraph borders from the OOXML so Word's built-in blue title rule cannot survive into the imported Google Doc.
 
-Do not use Computer Use, Browser Use, blank-Google-Doc creation plus Google Docs write APIs, or another direct-to-Docs construction path for net-new Google Docs unless the user explicitly asks for that alternate workflow. If they do, mention first that output quality is expected to be best when a local `.docx` is imported through the Google Drive plugin.
+Do not use generic browser automation, blank native-document creation plus direct write APIs, or another direct-to-Docs construction path for net-new Google Docs unless the user explicitly asks for that alternate workflow. If they do, mention first that output quality is expected to be best when a local `.docx` is imported through a supported host integration.
 
-If the Google Drive plugin is unavailable, use the plugin-install/user-elicitation flow to ask the user to install `google-drive@officer-curated`. If the plugin is available but `_import_document` is missing, ask the user to reinstall or refresh the Google Drive plugin before continuing with the native Google Docs deliverable.
+If the required Google Drive import capability is unavailable, explain that native Google Docs delivery cannot be completed in this host. Keep the verified local DOCX as the deliverable rather than installing or assuming an integration.
 
 ## Template Following
 
@@ -441,24 +441,10 @@ Then inspect the generated `page-<N>.png` files.
 - If you need **true footnotes/endnotes**: `tasks/footnotes_endnotes.md`
 - If you want reproducible fixtures for edge cases: `tasks/fixtures_edge_cases.md`
 
-## Codex App final response citations
+## Final response references
 
-Use the inline form `:codex-file-citation{...}` and place each citation immediately after the claim it supports.
+Use the active host's file-reference syntax only when that host explicitly provides one. Otherwise return a standalone Markdown link or the final DOCX path.
 
-For read-only Q&A, cite the source DOCX. For edits, cite the final delivered DOCX.
+For read-only Q&A, identify the inspected source document and the pages supporting the answer. For edits, identify the final delivered DOCX and every materially changed page when the host can express page-level references.
 
-For read-only Q&A, inspect the complete relevant page and preserve material qualifiers such as headings, question wording, table labels, footnotes, source lines, and sample sizes. Answer directly and cite every page needed to support the value and its context. Do not edit or re-export the document.
-
-For edits, cite every changed page in the final response.
-
-For creation, include exactly one standalone Markdown link to the final delivered DOCX. Do not add a file citation or a page-specific citation.
-
-Use page citations when page numbers come from the latest rendered or inspected cited document:
-
-```text
-:codex-file-citation{path="/abs/path/file.docx" artifact_kind="document" page_number="4"}
-```
-
-Document citations navigate by page only. Do not add object IDs, labels, paragraph IDs, table IDs, or cell IDs. If page numbers are not reliable, use a plain file citation or omit page-specific citations rather than guessing.
-
-Do not cite internal PNG renders, PDFs, source notes, scratch files, builders, or QA outputs unless asked.
+For creation, return exactly one standalone Markdown link to the final delivered DOCX. Do not expose internal PNG renders, PDFs, source notes, scratch files, builders, or QA outputs unless the user asks.

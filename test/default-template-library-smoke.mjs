@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { crc32 } from "node:zlib";
 
 const packageRoot = path.resolve(import.meta.dirname, "..");
 const libraryRoot = path.join(packageRoot, "skills", "default-template-library");
-const configuredSourceRoot = process.env.OFFICE_TEMPLATE_SOURCE_ROOT;
-const sourceRoot = configuredSourceRoot
-  ?? path.join(os.homedir(), ".codex", "plugins", "cache", "openai-curated-remote", "openai-templates", "0.1.0");
-const expectedSourceAssetAggregateSha256 = "b3b42fd92cab7f0c9fc1bd4ec8bf0ff9c6b199247b1a9729ad04ef6fc0a49b25";
+const expectedCanonicalAssetAggregateSha256 = "6231d9f7add501865d953c61e15f980e745a643d453055cab1694c596f2daea8";
 
 const templates = [
   { id: "artifact-template-design-report", displayName: "Design Report", kind: "document", referenceExtension: ".docx" },
@@ -34,12 +30,6 @@ const templates = [
   { id: "artifact-template-sales-pipeline", displayName: "Sales Pipeline", kind: "spreadsheet", referenceExtension: ".xlsx" },
   { id: "artifact-template-three-statement-forecast", displayName: "Three-Statement Forecast", kind: "spreadsheet", referenceExtension: ".xlsx" },
 ];
-
-const sourceMarker = /\bopenai\b|\bcodex\b|plugin:\/\/|connector_[a-z0-9_]+|\.codex-plugin|openai-curated-remote|(?:^|[\\/])\.codex[\\/]plugins[\\/]cache/iu;
-
-async function exists(filePath) {
-  return fs.access(filePath).then(() => true).catch(() => false);
-}
 
 async function walkFiles(root) {
   const files = [];
@@ -126,12 +116,7 @@ const kindCounts = templates.reduce((counts, template) => {
 assert.deepEqual(kindCounts, { document: 7, presentation: 7, spreadsheet: 6 });
 
 const expectedFiles = new Set(["README.md", "manifest.json", "assets/icon.svg"]);
-const sourceAvailable = await exists(sourceRoot);
-if (configuredSourceRoot && !sourceAvailable) {
-  throw new Error(`OFFICE_TEMPLATE_SOURCE_ROOT does not exist: ${sourceRoot}`);
-}
 const targetAssetAggregate = crypto.createHash("sha256");
-const sourceAssetAggregate = sourceAvailable ? crypto.createHash("sha256") : null;
 for (const template of [...templates].sort((left, right) => left.id.localeCompare(right.id))) {
   const targetSkillRoot = path.join(libraryRoot, "skills", template.id);
   const referenceRelativePath = `assets/reference${template.referenceExtension}`;
@@ -156,7 +141,6 @@ for (const template of [...templates].sort((left, right) => left.id.localeCompar
   assert.equal(skillText.match(/^name:\s*(.+)$/mu)?.[1]?.trim(), template.id, `${template.id} frontmatter ID`);
   assert.equal(yamlValue(agentText, "display_name"), template.displayName, `${template.id} agent display name`);
   assert.equal(yamlValue(agentText, "icon_large"), "./assets/preview.png", `${template.id} preview icon`);
-  assert.equal(await exists(path.join(targetSkillRoot, "agents", "openai.yaml")), false, `${template.id} must not retain source agent metadata`);
   assert.deepEqual(sidecar, {
     schemaVersion: 1,
     kind: template.kind,
@@ -166,42 +150,18 @@ for (const template of [...templates].sort((left, right) => left.id.localeCompar
   assert.equal(hasValidPngStructure(previewBytes), true, `${template.id} preview PNG`);
   assert.equal(isZipOfficeFile(referenceBytes), true, `${template.id} Office reference`);
   assert(previewBytes.length > 0 && referenceBytes.length > 0, `${template.id} assets must be nonempty`);
-  assert.equal(sourceMarker.test(skillText), false, `${template.id} canonical SKILL.md source marker`);
-  assert.equal(sourceMarker.test(agentText), false, `${template.id} canonical agent metadata source marker`);
 
   const previewRelativePath = path.posix.join("skills", template.id, "assets/preview.png");
   const referenceAssetRelativePath = path.posix.join("skills", template.id, referenceRelativePath);
   updateAssetAggregate(targetAssetAggregate, previewRelativePath, previewBytes);
   updateAssetAggregate(targetAssetAggregate, referenceAssetRelativePath, referenceBytes);
 
-  if (sourceAvailable) {
-    const sourceSkillRoot = path.join(sourceRoot, "skills", template.id);
-    const [sourcePreviewBytes, sourceReferenceBytes, sourceSidecarBytes] = await Promise.all([
-      fs.readFile(path.join(sourceSkillRoot, "assets", "preview.png")),
-      fs.readFile(path.join(sourceSkillRoot, referenceRelativePath)),
-      fs.readFile(path.join(sourceSkillRoot, "artifact-template.json")),
-    ]);
-    assert.deepEqual(targetSidecarBytes, sourceSidecarBytes, `${template.id} sidecar bytes`);
-    assert.deepEqual(previewBytes, sourcePreviewBytes, `${template.id} preview bytes`);
-    assert.deepEqual(referenceBytes, sourceReferenceBytes, `${template.id} reference bytes`);
-    updateAssetAggregate(sourceAssetAggregate, previewRelativePath, sourcePreviewBytes);
-    updateAssetAggregate(sourceAssetAggregate, referenceAssetRelativePath, sourceReferenceBytes);
-  }
 }
 
 const actualFiles = (await walkFiles(libraryRoot))
   .map((filePath) => path.relative(libraryRoot, filePath).split(path.sep).join("/"))
   .sort();
 assert.deepEqual(actualFiles, [...expectedFiles].sort(), "catalog contains only its canonical files");
-for (const filePath of await walkFiles(libraryRoot)) {
-  const relativePath = path.relative(libraryRoot, filePath).split(path.sep).join("/");
-  if (relativePath.endsWith(".png") || /\/assets\/reference\.(docx|pptx|xlsx)$/u.test(relativePath)) continue;
-  assert.equal(sourceMarker.test(await fs.readFile(filePath, "utf8")), false, `${relativePath} source marker`);
-}
-
 const targetAssetAggregateSha256 = targetAssetAggregate.digest("hex");
-assert.equal(targetAssetAggregateSha256, expectedSourceAssetAggregateSha256, "target binary aggregate must match the retained source inventory");
-if (sourceAssetAggregate) {
-  assert.equal(sourceAssetAggregate.digest("hex"), targetAssetAggregateSha256, "available source binary aggregate must match the target catalog");
-}
+assert.equal(targetAssetAggregateSha256, expectedCanonicalAssetAggregateSha256, "target binary aggregate must match the canonical neutral inventory");
 console.log("default template library smoke ok");

@@ -20,10 +20,10 @@ Tracked changes typically involve:
 Pseudo-structure:
 
 ```xml
-<w:del w:id="202" w:author="ChatGPT" w:date="...">
+<w:del w:id="202" w:author="Office Artifact Tool" w:date="...">
   <w:r><w:delText> old text </w:delText></w:r>
 </w:del>
-<w:ins w:id="203" w:author="ChatGPT" w:date="...">
+<w:ins w:id="203" w:author="Office Artifact Tool" w:date="...">
   <w:r><w:t> new text </w:t></w:r>
 </w:ins>
 ```

@@ -111,7 +111,7 @@ def tracked_replace_ins_id(
     new_text: str,
     del_w_id: str = "auto",
     new_ins_w_id: str = "auto",
-    author: str = "ChatGPT",
+    author: str = "Office Artifact Tool",
     date_iso: str | None = None,
 ) -> None:
     """Convert an existing <w:ins w:id=ins_w_id> into <w:del> and insert a new <w:ins> after it."""
@@ -181,7 +181,7 @@ def add_comment_to_first_indented_paragraph(
     indent_left_twips: int | None = None,
     contains: str | None = None,
     comment_id: str = "auto",
-    author: str = "ChatGPT",
+    author: str = "Office Artifact Tool",
     date_iso: str | None = None,
 ) -> None:
     """Add a Word comment anchored to a paragraph.
@@ -546,7 +546,7 @@ def main() -> int:
         action="store_true",
         help="Enable <w:trackRevisions/> in settings.xml",
     )
-    ap.add_argument("--author", default="ChatGPT", help="Author metadata")
+    ap.add_argument("--author", default="Office Artifact Tool", help="Author metadata")
     ap.add_argument("--date", default=None, help="ISO date for metadata (default: now)")
 
     ap.add_argument(

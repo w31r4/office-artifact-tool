@@ -1,17 +1,15 @@
-# Google Slides Routing
+# Google Slides routing
 
-Read this file for every request whose target is a native Google Slides deck.
+Read this file when the requested destination is a native Google Slides deck.
 
-## Existing Native Google Slides Decks
+## Existing native decks
 
-Use the Google Drive plugin's Google Slides skill for edits to an existing native Google Slides deck. Do not round-trip it through a local PPTX unless the user asks.
+Use a host-provided native Google Slides capability for an existing deck when one is available. Do not round-trip through a local PPTX unless the user asks.
 
-## Net-New Native Google Slides Decks
+## Net-new native decks
 
-Create and verify a local `.pptx` with the Presentations skill first. Produce the native Google Slides deliverable with the Google Drive plugin's current native-presentation import action, using its documented native Google Slides upload mode.
+Create and verify a local `.pptx` with the Presentations skill first. Produce a native Google Slides deliverable only through a host-provided import capability with a documented native-presentation upload mode.
 
-Do not use Computer Use, Browser Use, blank-Google-Slides creation plus Google Slides write APIs, or another direct-to-Slides construction path unless the user explicitly asks for that alternate workflow.
+Do not use browser automation, a blank native deck plus direct write APIs, or another direct-to-Slides construction path unless the user explicitly asks for that alternate workflow.
 
-If the Google Drive plugin is unavailable, ask the user to install `google-drive@officer-curated`. If the plugin is available but presentation import is missing, ask the user to reinstall or refresh it before continuing.
-
-After successful native import, return the Google Slides link as the primary deliverable. Treat the local PPTX as a build artifact unless the user asks to receive it.
+If native import is unavailable, deliver the verified local PPTX and explain that native handoff requires host support.
