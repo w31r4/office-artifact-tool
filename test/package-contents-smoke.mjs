@@ -99,6 +99,17 @@ async function assertWalnutFingerprintAssets() {
   }
 }
 
+async function assertReleaseMetadata() {
+  const [packageMetadata, notice] = await Promise.all([
+    fs.readFile(path.join(packageRoot, "package.json"), "utf8").then(JSON.parse),
+    fs.readFile(path.join(packageRoot, "NOTICE.md"), "utf8"),
+  ]);
+  const expectedPackageLabel = `office-artifact-tool@${packageMetadata.version}`;
+  if (!notice.includes(expectedPackageLabel)) {
+    throw new Error(`NOTICE.md must identify ${expectedPackageLabel}.`);
+  }
+}
+
 async function assertEmbeddedFontDecoder() {
   const decoderPath = path.join(
     packageRoot,
@@ -130,6 +141,7 @@ await assertExists("node_modules/@officer/embedded-fonts/package.json");
 await assertPackageMetadata("node_modules/@officer/embedded-fonts/package.json", "@officer/embedded-fonts", "0.1.1");
 await assertExists("node_modules/@officer/embedded-fonts/dist/index.js");
 await assertExists("node_modules/@officer/embedded-fonts/embedded_font_decoder.wasm");
+await assertReleaseMetadata();
 await assertEmbeddedFontDecoder();
 await assertExists("node_modules/skia-canvas/package.json");
 await assertPackageMetadata("node_modules/skia-canvas/package.json", "skia-canvas", "3.0.8");

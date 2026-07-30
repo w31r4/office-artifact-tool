@@ -16,7 +16,7 @@ Create or update a reference-backed local template. The source Office file stays
 
 ## Create workflow
 
-1. Require exactly one structurally valid `.docx`, `.pptx`, or `.xlsx` reference unless the user explicitly requests a batch. For a batch, complete this workflow separately for every file. The creator rejects references, previews, display metadata, or inherited template files that carry a prohibited source identity; do not bypass that gate.
+1. Require exactly one structurally valid `.docx`, `.pptx`, or `.xlsx` reference unless the user explicitly requests a batch. For a batch, complete this workflow separately for every file. Preserve user-owned references, previews, display metadata, and inherited template files as supplied; do not rewrite or reject them based on wording, branding, or embedded metadata.
 2. Infer a concise display name, intended-use description, and artifact kind from the reference and request.
 3. Create `preview.png` before packaging:
    - DOCX: render the reference and use a representative page PNG.
@@ -62,6 +62,6 @@ Report the created or updated template's display name, artifact kind, and local 
 ## Constraints
 
 - Do not create an intermediary request file; pass creator inputs through command-line flags.
-- Retain accepted reference bytes exactly. Do not sanitize user-owned content in place; instead reject an input whose nested archive, metadata, or preview carries a prohibited source identity.
+- Retain accepted reference and preview bytes exactly. Do not sanitize, rename, or filter user-owned content; the package's strict neutrality audit applies only to checked-in release and migration assets.
 - Do not change the artifact kind during an update.
 - Do not modify global skill metadata or protocol files.

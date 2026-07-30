@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { crc32, inflateRawSync, inflateSync } from "node:zlib";
+import { crc32, inflateRawSync } from "node:zlib";
 
 const TEMPLATE_PREFIX = "artifact-template-";
 const WRITE_LOCK_NAME = ".artifact-template-write-lock";
@@ -17,19 +17,7 @@ const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE = 0x06054b50;
 const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
 const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
-const ZIP_ARCHIVE_EXTRA_DATA_SIGNATURE_BYTES = Buffer.from([0x50, 0x4b, 0x06, 0x08]);
 const MAX_OOXML_CONTENT_TYPES_BYTES = 1024 * 1024;
-const MAX_IDENTITY_SCAN_MEMBER_BYTES = 64 * 1024 * 1024;
-const MAX_IDENTITY_SCAN_DEPTH = 8;
-const IDENTITY_TEXT_EXTENSIONS = new Set([".json", ".js", ".md", ".mjs", ".rels", ".txt", ".xml", ".yaml", ".yml"]);
-const LEGACY_IDENTITY_TOKENS = Object.freeze([
-  [111, 112, 101, 110, 97, 105],
-  [99, 111, 100, 101, 120],
-  [99, 104, 97, 116, 103, 112, 116],
-  [64, 111, 97, 105],
-  [111, 97, 105, 95],
-  [111, 97, 105, 112, 114, 111, 116, 111],
-].map((codePoints) => String.fromCharCode(...codePoints)));
 const OOXML_PACKAGE_LAYOUTS = new Map([
   [
     ".docx",
@@ -87,176 +75,6 @@ const artifactKinds = new Map([
     },
   ],
 ]);
-
-function isAsciiAlphanumeric(char) {
-  return char != null && /[A-Za-z0-9]/u.test(char);
-}
-
-function containsLegacyIdentityText(value) {
-  const text = String(value).toLowerCase();
-  for (const token of LEGACY_IDENTITY_TOKENS) {
-    const normalizedToken = token.toLowerCase();
-    let offset = text.indexOf(normalizedToken);
-    while (offset >= 0) {
-      const before = text[offset - 1];
-      const after = text[offset + normalizedToken.length];
-      const startsWithSymbol = normalizedToken.startsWith("@");
-      const trailingUnderscore = normalizedToken.endsWith("_");
-      const validBefore = startsWithSymbol || !isAsciiAlphanumeric(before);
-      const validAfter = trailingUnderscore || !isAsciiAlphanumeric(after);
-      if (validBefore && validAfter) return true;
-      offset = text.indexOf(normalizedToken, offset + normalizedToken.length);
-    }
-  }
-  return false;
-}
-
-function assertIdentityFreeText(value, label) {
-  if (containsLegacyIdentityText(value)) {
-    throw new Error(`${label} contains a prohibited source identity.`);
-  }
-}
-
-function swapUtf16ByteOrder(bytes) {
-  const length = bytes.length - (bytes.length % 2);
-  const result = Buffer.allocUnsafe(length);
-  for (let index = 0; index < length; index += 2) {
-    result[index] = bytes[index + 1];
-    result[index + 1] = bytes[index];
-  }
-  return result;
-}
-
-function containsLegacyIdentityBytes(bytes) {
-  if (containsLegacyIdentityText(bytes.toString("latin1"))) return true;
-  for (const offset of [0, 1]) {
-    const available = bytes.length - offset;
-    const length = available - (available % 2);
-    if (length === 0) continue;
-    const candidate = bytes.subarray(offset, offset + length);
-    if (containsLegacyIdentityText(candidate.toString("utf16le"))) return true;
-    if (containsLegacyIdentityText(swapUtf16ByteOrder(candidate).toString("utf16le"))) return true;
-  }
-  return false;
-}
-
-function assertIdentityFreeBinary(bytes, label) {
-  if (containsLegacyIdentityBytes(bytes)) {
-    throw new Error(`${label} contains a prohibited source identity.`);
-  }
-}
-
-function inferredUtf16Encoding(bytes) {
-  if (bytes.subarray(0, 2).equals(Buffer.from([0xff, 0xfe]))) return "le";
-  if (bytes.subarray(0, 2).equals(Buffer.from([0xfe, 0xff]))) return "be";
-  const sample = bytes.subarray(0, Math.min(bytes.length, 256));
-  if (sample.length < 8) return null;
-  let evenNuls = 0;
-  let oddNuls = 0;
-  for (let index = 0; index < sample.length; index += 1) {
-    if (sample[index] !== 0) continue;
-    if (index % 2 === 0) evenNuls += 1;
-    else oddNuls += 1;
-  }
-  const evenCount = Math.max(1, Math.ceil(sample.length / 2));
-  const oddCount = Math.max(1, Math.floor(sample.length / 2));
-  if (oddNuls / oddCount >= 0.4 && evenNuls / evenCount <= 0.1) return "le";
-  if (evenNuls / evenCount >= 0.4 && oddNuls / oddCount <= 0.1) return "be";
-  return null;
-}
-
-function decodeTextForIdentityScan(bytes, label) {
-  const encoding = inferredUtf16Encoding(bytes);
-  if (encoding === "le") {
-    const offset = bytes.subarray(0, 2).equals(Buffer.from([0xff, 0xfe])) ? 2 : 0;
-    const body = bytes.subarray(offset);
-    if (body.length % 2 !== 0) throw new Error(`${label} has malformed UTF-16 text.`);
-    return body.toString("utf16le");
-  }
-  if (encoding === "be") {
-    const offset = bytes.subarray(0, 2).equals(Buffer.from([0xfe, 0xff])) ? 2 : 0;
-    const body = Buffer.from(bytes.subarray(offset));
-    if (body.length % 2 !== 0) throw new Error(`${label} has malformed UTF-16 text.`);
-    for (let index = 0; index < body.length; index += 2) {
-      [body[index], body[index + 1]] = [body[index + 1], body[index]];
-    }
-    return body.toString("utf16le");
-  }
-  return bytes.toString("utf8");
-}
-
-function assertIdentityFreeBytes(bytes, label, depth = 0) {
-  if (depth > MAX_IDENTITY_SCAN_DEPTH) {
-    throw new Error(`${label} exceeds the nested archive inspection limit.`);
-  }
-  const entries = readZipCentralDirectory(bytes);
-  if (entries != null) {
-    if (entries.preamble.length > 0) {
-      assertIdentityFreeBinary(entries.preamble, `${label} ZIP preamble`);
-      throw new Error(`${label} contains an unsupported ZIP preamble.`);
-    }
-    assertIdentityFreeBinary(entries.comment, `${label} archive comment`);
-    const archiveExtra = readZipArchiveExtra(bytes, entries);
-    assertIdentityFreeBinary(archiveExtra.bytes, `${label} archive extra data`);
-    for (const entry of entries.values()) {
-      assertIdentityFreeText(entry.name, `${label} archive member name`);
-      assertIdentityFreeBinary(entry.extra, `${label}!${entry.name} central extra`);
-      assertIdentityFreeBinary(entry.comment, `${label}!${entry.name} member comment`);
-      const localExtra = readZipLocalExtra(bytes, entry);
-      if (localExtra == null) {
-        throw new Error(`${label} contains an unreadable local ZIP extra field: ${entry.name}.`);
-      }
-      assertIdentityFreeBinary(localExtra, `${label}!${entry.name} local extra`);
-      const member = readZipEntry(bytes, entry, MAX_IDENTITY_SCAN_MEMBER_BYTES);
-      if (member == null) {
-        throw new Error(`${label} contains an unreadable archive member: ${entry.name}.`);
-      }
-      assertIdentityFreeBytes(member, `${label}!${entry.name}`, depth + 1);
-    }
-    return;
-  }
-  if (bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
-    const chunks = readPngChunks(bytes);
-    if (chunks == null) throw new Error(`${label} is not a valid PNG.`);
-    for (const { body, type } of chunks) {
-      assertIdentityFreeText(type, `${label} PNG chunk type`);
-      assertIdentityFreeBinary(body, `${label} PNG metadata or payload`);
-      for (const payload of pngTextPayloads(type, body, `${label} PNG ${type}`)) {
-        assertIdentityFreeBinary(payload, `${label} PNG decompressed metadata`);
-      }
-    }
-    return;
-  }
-  const memberName = label.slice(label.lastIndexOf("!") + 1);
-  const suffix = path.extname(memberName).toLowerCase();
-  if (IDENTITY_TEXT_EXTENSIONS.has(suffix)) {
-    assertIdentityFreeBinary(bytes, label);
-    assertIdentityFreeText(decodeTextForIdentityScan(bytes, label), label);
-    return;
-  }
-  assertIdentityFreeBinary(bytes, label);
-}
-
-function assertIdentityFreeInputs(referenceBytes, previewBytes) {
-  assertIdentityFreeBytes(referenceBytes, "--reference-path");
-  assertIdentityFreeBytes(previewBytes, "--preview-path");
-}
-
-async function assertIdentityFreeDirectory(root) {
-  const queue = [root];
-  for (let index = 0; index < queue.length; index += 1) {
-    const entries = await fs.readdir(queue[index], { withFileTypes: true });
-    for (const entry of entries) {
-      const filePath = path.join(queue[index], entry.name);
-      assertIdentityFreeText(entry.name, `${root} inherited path`);
-      if (entry.isDirectory()) {
-        queue.push(filePath);
-      } else if (entry.isFile()) {
-        assertIdentityFreeBytes(await fs.readFile(filePath), filePath);
-      }
-    }
-  }
-}
 
 async function createTemplateSkill(
   rawRequest,
@@ -326,8 +144,6 @@ async function validateRequest(rawRequest) {
   );
   assertSingleLine(displayName, "--display-name", 64);
   assertSingleLine(description, "--description", 600);
-  assertIdentityFreeText(displayName, "--display-name");
-  assertIdentityFreeText(description, "--description");
   const referencePath = path.resolve(
     getRequiredString(rawRequest, "referencePath", "--reference-path"),
   );
@@ -357,7 +173,6 @@ async function validateRequest(rawRequest) {
   if (!hasValidPngStructure(previewBytes)) {
     throw new Error("--preview-path must contain a valid PNG.");
   }
-  assertIdentityFreeInputs(referenceBytes, previewBytes);
 
   const skillName = getOptionalString(
     rawRequest,
@@ -474,7 +289,6 @@ async function stageTemplateSkill({
   const referenceFilename = `reference${path.extname(referencePath).toLowerCase()}`;
   try {
     if (sourceSkillPath != null) {
-      await assertIdentityFreeDirectory(sourceSkillPath);
       await fs.cp(sourceSkillPath, stagedSkill, { recursive: true });
     }
     await Promise.all([
@@ -766,61 +580,6 @@ function readPngChunks(bytes) {
   return null;
 }
 
-function pngTextPayloads(type, body, label) {
-  if (type === "zTXt") {
-    const separator = body.indexOf(0);
-    if (separator < 0 || separator + 1 >= body.length || body[separator + 1] !== 0) {
-      throw new Error(`${label} has malformed compressed PNG metadata.`);
-    }
-    try {
-      return [body.subarray(0, separator), inflateSync(body.subarray(separator + 2), {
-        maxOutputLength: MAX_IDENTITY_SCAN_MEMBER_BYTES,
-      })];
-    } catch {
-      throw new Error(`${label} has invalid compressed PNG metadata.`);
-    }
-  }
-  if (type === "iCCP") {
-    const separator = body.indexOf(0);
-    if (separator < 0 || separator + 1 >= body.length || body[separator + 1] !== 0) {
-      throw new Error(`${label} has malformed ICC PNG metadata.`);
-    }
-    try {
-      return [body.subarray(0, separator), inflateSync(body.subarray(separator + 2), {
-        maxOutputLength: MAX_IDENTITY_SCAN_MEMBER_BYTES,
-      })];
-    } catch {
-      throw new Error(`${label} has invalid compressed ICC PNG metadata.`);
-    }
-  }
-  if (type !== "iTXt") return [];
-  const keywordEnd = body.indexOf(0);
-  if (keywordEnd < 0 || keywordEnd + 2 >= body.length) {
-    throw new Error(`${label} has malformed international PNG metadata.`);
-  }
-  const compressionFlag = body[keywordEnd + 1];
-  const compressionMethod = body[keywordEnd + 2];
-  let cursor = keywordEnd + 3;
-  const languageEnd = body.indexOf(0, cursor);
-  if (languageEnd < 0) throw new Error(`${label} has malformed international PNG metadata.`);
-  const language = body.subarray(cursor, languageEnd);
-  cursor = languageEnd + 1;
-  const translatedEnd = body.indexOf(0, cursor);
-  if (translatedEnd < 0 || ![0, 1].includes(compressionFlag) || compressionMethod !== 0) {
-    throw new Error(`${label} has malformed international PNG metadata.`);
-  }
-  const translated = body.subarray(cursor, translatedEnd);
-  let text = body.subarray(translatedEnd + 1);
-  if (compressionFlag === 1) {
-    try {
-      text = inflateSync(text, { maxOutputLength: MAX_IDENTITY_SCAN_MEMBER_BYTES });
-    } catch {
-      throw new Error(`${label} has invalid compressed PNG metadata.`);
-    }
-  }
-  return [body.subarray(0, keywordEnd), language, translated, text];
-}
-
 function hasValidPngStructure(bytes) {
   return readPngChunks(bytes) != null;
 }
@@ -891,7 +650,6 @@ function readZipCentralDirectory(bytes) {
   }
 
   const entries = new Map();
-  const archiveComment = bytes.subarray(endOffset + 22);
   let offset = centralDirectoryOffset;
   let firstLocalHeaderOffset = Infinity;
   for (let index = 0; index < entryCount; index += 1) {
@@ -912,9 +670,7 @@ function readZipCentralDirectory(bytes) {
     const recordedLocalHeaderOffset = bytes.readUInt32LE(offset + 42);
     const localHeaderOffset = recordedLocalHeaderOffset + archiveOffset;
     const filenameStart = offset + 46;
-    const extraStart = filenameStart + filenameLength;
-    const commentStart = extraStart + extraLength;
-    const recordEnd = commentStart + commentLength;
+    const recordEnd = filenameStart + filenameLength + extraLength + commentLength;
     if (
       !Number.isSafeInteger(recordEnd) ||
       !Number.isSafeInteger(localHeaderOffset) ||
@@ -928,10 +684,8 @@ function readZipCentralDirectory(bytes) {
     if (name.length === 0 || entries.has(name)) return null;
     entries.set(name, {
       checksum,
-      comment: bytes.subarray(commentStart, recordEnd),
       compressedSize,
       compressionMethod,
-      extra: bytes.subarray(extraStart, commentStart),
       flags,
       localHeaderOffset,
       name,
@@ -941,45 +695,13 @@ function readZipCentralDirectory(bytes) {
     offset = recordEnd;
   }
   if (!Number.isSafeInteger(firstLocalHeaderOffset)) return null;
-  Object.defineProperties(entries, {
-    centralDirectoryOffset: {
-      configurable: false,
-      enumerable: false,
-      value: centralDirectoryOffset,
-      writable: false,
-    },
-    comment: {
-      configurable: false,
-      enumerable: false,
-      value: archiveComment,
-      writable: false,
-    },
-    preamble: {
-      configurable: false,
-      enumerable: false,
-      value: bytes.subarray(0, firstLocalHeaderOffset),
-      writable: false,
-    },
+  Object.defineProperty(entries, "preamble", {
+    configurable: false,
+    enumerable: false,
+    value: bytes.subarray(0, firstLocalHeaderOffset),
+    writable: false,
   });
   return entries;
-}
-
-function readZipArchiveExtra(bytes, entries) {
-  const centralDirectoryOffset = entries.centralDirectoryOffset;
-  let searchEnd = centralDirectoryOffset;
-  while (searchEnd > 0) {
-    const offset = bytes.lastIndexOf(ZIP_ARCHIVE_EXTRA_DATA_SIGNATURE_BYTES, searchEnd - 1);
-    if (offset < 0) return { bytes: Buffer.alloc(0), present: false };
-    if (offset + 8 <= centralDirectoryOffset) {
-      const length = bytes.readUInt32LE(offset + 4);
-      const recordEnd = offset + 8 + length;
-      if (Number.isSafeInteger(recordEnd) && recordEnd === centralDirectoryOffset) {
-        return { bytes: bytes.subarray(offset + 8, recordEnd), present: true };
-      }
-    }
-    searchEnd = offset;
-  }
-  return { bytes: Buffer.alloc(0), present: false };
 }
 
 function findZipEndOfCentralDirectory(bytes) {
@@ -1023,16 +745,6 @@ function hasValidZipEntry(bytes, entry) {
       localFilenameStart + localFilenameLength,
     ) === entry.name
   );
-}
-
-function readZipLocalExtra(bytes, entry) {
-  if (!hasValidZipEntry(bytes, entry)) return null;
-  const filenameLength = bytes.readUInt16LE(entry.localHeaderOffset + 26);
-  const extraLength = bytes.readUInt16LE(entry.localHeaderOffset + 28);
-  const extraStart = entry.localHeaderOffset + 30 + filenameLength;
-  const extraEnd = extraStart + extraLength;
-  if (!Number.isSafeInteger(extraEnd) || extraEnd > bytes.length) return null;
-  return bytes.subarray(extraStart, extraEnd);
 }
 
 function readZipEntry(bytes, entry, maxOutputBytes = MAX_OOXML_CONTENT_TYPES_BYTES) {

@@ -2,7 +2,7 @@
 
 This package is a standalone Office artifact toolkit.
 
-Package: `office-artifact-tool@2.8.31`
+Package: `office-artifact-tool@2.8.33`
 
 Vendored runtime dependencies included for standalone operation:
 

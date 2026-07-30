@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { crc32, deflateSync } from "node:zlib";
+import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 
 import {
   DocumentFile,
@@ -80,7 +80,14 @@ async function assertBytesEqual(actualPath, expectedPath, label) {
   }
 }
 
-async function assertGeneratedTemplate(result, { kind, referencePath }) {
+async function assertGeneratedTemplate(
+  result,
+  {
+    kind,
+    referencePath,
+    sourcePreviewPath = path.join(fixturesDirectory, "preview.png"),
+  },
+) {
   const skillsRoot = path.join(home, "skills");
   if (path.dirname(result.skillPath) !== skillsRoot) {
     throw new Error(`Template was not written below OFFICE_ARTIFACT_HOME: ${result.skillPath}`);
@@ -122,7 +129,7 @@ async function assertGeneratedTemplate(result, { kind, referencePath }) {
 
   await Promise.all([
     assertBytesEqual(retainedReferencePath, referencePath, `${kind} reference`),
-    assertBytesEqual(previewPath, path.join(fixturesDirectory, "preview.png"), `${kind} preview`),
+    assertBytesEqual(previewPath, sourcePreviewPath, `${kind} preview`),
   ]);
 }
 
@@ -145,33 +152,36 @@ async function assertNoTransactionalResidue() {
   }
 }
 
-function makeStoredZip(entries) {
+function makeZip(entries, compressionMethod = 0) {
   const localRecords = [];
   const centralRecords = [];
   let offset = 0;
   for (const [name, value] of entries) {
     const filename = Buffer.from(name, "utf8");
     const bytes = Buffer.from(value);
+    const compressed = compressionMethod === 0 ? bytes : deflateRawSync(bytes);
     const checksum = crc32(bytes) >>> 0;
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(compressionMethod, 8);
     local.writeUInt32LE(checksum, 14);
-    local.writeUInt32LE(bytes.length, 18);
+    local.writeUInt32LE(compressed.length, 18);
     local.writeUInt32LE(bytes.length, 22);
     local.writeUInt16LE(filename.length, 26);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(compressionMethod, 10);
     central.writeUInt32LE(checksum, 16);
-    central.writeUInt32LE(bytes.length, 20);
+    central.writeUInt32LE(compressed.length, 20);
     central.writeUInt32LE(bytes.length, 24);
     central.writeUInt16LE(filename.length, 28);
     central.writeUInt32LE(offset, 42);
-    localRecords.push(local, filename, bytes);
+    localRecords.push(local, filename, compressed);
     centralRecords.push(central, filename);
-    offset += local.length + filename.length + bytes.length;
+    offset += local.length + filename.length + compressed.length;
   }
   const centralDirectory = Buffer.concat(centralRecords);
   const end = Buffer.alloc(22);
@@ -181,6 +191,14 @@ function makeStoredZip(entries) {
   end.writeUInt32LE(centralDirectory.length, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...localRecords, centralDirectory, end]);
+}
+
+function makeStoredZip(entries) {
+  return makeZip(entries);
+}
+
+function makeDeflatedZip(entries) {
+  return makeZip(entries, 8);
 }
 
 function addZipPreamble(zip, preamble) {
@@ -267,6 +285,17 @@ function minimalDocumentReference(body) {
   ]);
 }
 
+function largeMediaDocumentReference() {
+  return makeDeflatedZip([
+    [
+      "[Content_Types].xml",
+      '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    ],
+    ["word/document.xml", "<document/>"],
+    ["word/media/large.bin", Buffer.alloc(64 * 1024 * 1024 + 1)],
+  ]);
+}
+
 async function writePresentationFixture(filePath, slideCount) {
   const presentation = Presentation.create({
     slideSize: { width: 1280, height: 720 },
@@ -319,6 +348,7 @@ try {
   const preambleBrandedDocxPath = path.join(fixturesDirectory, "preamble-branded-reference.docx");
   const commentBrandedDocxPath = path.join(fixturesDirectory, "comment-branded-reference.docx");
   const archiveExtraBrandedDocxPath = path.join(fixturesDirectory, "archive-extra-branded-reference.docx");
+  const largeMediaDocxPath = path.join(fixturesDirectory, "large-media-reference.docx");
   const brandedPreviewPath = path.join(fixturesDirectory, "branded-preview.png");
   const brandedUtf16PreviewPath = path.join(fixturesDirectory, "branded-utf16-preview.png");
   const brandedCompressedPreviewPath = path.join(fixturesDirectory, "branded-compressed-preview.png");
@@ -382,6 +412,7 @@ try {
         Buffer.from(`extra ${legacyIdentity}`, "utf16le"),
       ),
     ),
+    fs.writeFile(largeMediaDocxPath, largeMediaDocumentReference()),
     fs.writeFile(brandedPreviewPath, minimalIdentityPng(legacyIdentity)),
     fs.writeFile(brandedUtf16PreviewPath, minimalIdentityPng(legacyIdentity, "utf16le")),
     fs.writeFile(brandedCompressedPreviewPath, minimalIdentityPng(legacyIdentity, "utf16le", true)),
@@ -435,36 +466,39 @@ try {
   if (textReference.code === 0) {
     throw new Error("Template creator accepted an unsupported text reference.");
   }
-  for (const [referencePath, preview] of [
-    [brandedDocxPath, previewPath],
-    [nestedBrandedDocxPath, previewPath],
-    [bomlessUtf16XmlDocxPath, previewPath],
-    [bomlessUtf16TextDocxPath, previewPath],
-    [preambleBrandedDocxPath, previewPath],
-    [commentBrandedDocxPath, previewPath],
-    [archiveExtraBrandedDocxPath, previewPath],
-    [docxPath, brandedPreviewPath],
-    [docxPath, brandedUtf16PreviewPath],
-    [docxPath, brandedCompressedPreviewPath],
+  for (const [referencePath, sourcePreviewPath, displayName] of [
+    [brandedDocxPath, previewPath, "User wording fixture"],
+    [nestedBrandedDocxPath, previewPath, "Nested user wording fixture"],
+    [bomlessUtf16XmlDocxPath, previewPath, "UTF-16 user wording fixture"],
+    [bomlessUtf16TextDocxPath, previewPath, "UTF-16 metadata fixture"],
+    [commentBrandedDocxPath, previewPath, "Comment metadata fixture"],
+    [archiveExtraBrandedDocxPath, previewPath, "Archive metadata fixture"],
+    [largeMediaDocxPath, previewPath, "Large media fixture"],
+    [docxPath, brandedPreviewPath, "Preview wording fixture"],
+    [docxPath, brandedUtf16PreviewPath, "UTF-16 preview fixture"],
+    [docxPath, brandedCompressedPreviewPath, "Compressed preview fixture"],
   ]) {
-    const brandedInput = await runCreator([
+    const userOwnedTemplate = await runSuccessfulCreator([
       "--reference-path", referencePath,
-      "--preview-path", preview,
-      "--display-name", "Identity fixture",
-      "--description", "Reject a prohibited source identity.",
+      "--preview-path", sourcePreviewPath,
+      "--display-name", displayName,
+      "--description", `Preserve ${legacyIdentity} wording in user-owned template content.`,
     ]);
-    if (brandedInput.code === 0) {
-      throw new Error(`Template creator accepted a branded retained asset: ${referencePath}`);
-    }
+    await assertGeneratedTemplate(userOwnedTemplate, {
+      kind: "document",
+      referencePath,
+      sourcePreviewPath,
+    });
   }
-  const brandedDescription = await runCreator([
-    "--reference-path", docxPath,
+
+  const preambleReference = await runCreator([
+    "--reference-path", preambleBrandedDocxPath,
     "--preview-path", previewPath,
-    "--display-name", "Identity fixture",
-    "--description", `Reject ${legacyIdentity} in generated metadata.`,
+    "--display-name", "Invalid preamble fixture",
+    "--description", "Reject a nonstandard Office container.",
   ]);
-  if (brandedDescription.code === 0) {
-    throw new Error("Template creator accepted a branded generated description.");
+  if (preambleReference.code === 0) {
+    throw new Error("Template creator accepted an Office reference with an unsupported ZIP preamble.");
   }
   for (const renamedReferencePath of [renamedDocxPath, renamedPptxPath, renamedXlsxPath]) {
     const renamedOfficeReference = await runCreator([
@@ -504,7 +538,8 @@ try {
   const interruptedBackupPath = `${pptxTemplate.skillPath}.backup-11111111-1111-4111-8111-111111111111`;
   await fs.rename(pptxTemplate.skillPath, interruptedBackupPath);
   const sentinelPath = path.join(interruptedBackupPath, "sentinel.txt");
-  await fs.writeFile(sentinelPath, "retain me\n");
+  const sentinelContents = `${legacyIdentity} user-owned extra\n`;
+  await fs.writeFile(sentinelPath, sentinelContents);
   const updatedPptxTemplate = await runSuccessfulCreator([
     "--mode", "update",
     "--skill-name", pptxTemplate.skillName,
@@ -524,7 +559,7 @@ try {
     path.join(updatedPptxTemplate.skillPath, "sentinel.txt"),
     "utf8",
   );
-  if (restoredSentinel !== "retain me\n") {
+  if (restoredSentinel !== sentinelContents) {
     throw new Error("Template update did not preserve additional template-owned files.");
   }
   await assertNoTransactionalResidue();
