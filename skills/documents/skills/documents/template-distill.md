@@ -9,7 +9,7 @@ The retained DOCX stays unchanged and authoritative. Write one task-local
 
 ## Inputs
 
-Load the configured Office Artifact runtime and set `PYTHON_BIN` to its Python path.
+Load the workspace dependency runtime and set `PYTHON_BIN` to its Python path.
 Prepend that interpreter's directory to `PATH` because packaged helpers may
 spawn `python`. Set `SKILL_DIR` to this skill directory, `TMP_DIR` to a writable
 task-specific temporary directory, and `REFERENCE_DOCX` to the absolute

@@ -35,7 +35,7 @@ import { jsx, jsxs } from "office-artifact-tool/presentation-jsx/jsx-runtime";
 
 The package intentionally vendors the runtime assets required by its ESM runtime:
 
-- `@officer/walnut@0.1.231`, including the OpenXML/.NET WASM assets under `node_modules/@officer/walnut/wasm/`
+- `@officer/walnut@0.1.242`, including the OpenXML/.NET WASM assets under `node_modules/@officer/walnut/wasm/`
 - `@officer/embedded-fonts@0.1.1`, including its embedded-font decoder WASM
 - `skia-canvas@3.0.8`, including the native `lib/skia.node` binding
 

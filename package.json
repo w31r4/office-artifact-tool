@@ -1,6 +1,6 @@
 {
   "name": "office-artifact-tool",
-  "version": "2.8.33",
+  "version": "2.8.36",
   "description": "Standalone Office artifact toolkit package.",
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,7 @@
   "dependencies": {
     "@officer/embedded-fonts": "0.1.1",
     "skia-canvas": "3.0.8",
-    "@officer/walnut": "0.1.231"
+    "@officer/walnut": "0.1.242"
   },
   "exports": {
     ".": "./dist/artifact_tool.mjs",

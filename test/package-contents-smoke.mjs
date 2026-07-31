@@ -131,7 +131,7 @@ await assertExists("dist/presentation-jsx/index.mjs");
 await assertExists("dist/presentation-jsx/jsx-runtime.mjs");
 await assertExists("dist/presentation-jsx/jsx-dev-runtime.mjs");
 await assertExists("node_modules/@officer/walnut/package.json");
-await assertPackageMetadata("node_modules/@officer/walnut/package.json", "@officer/walnut", "0.1.231");
+await assertPackageMetadata("node_modules/@officer/walnut/package.json", "@officer/walnut", "0.1.242");
 await assertExists("node_modules/@officer/walnut/wasm/blazor.boot.json");
 await assertWalnutFingerprintAssets();
 await assertFileWithPrefix("node_modules/@officer/walnut/wasm", "DocumentFormat.OpenXml", ".wasm");

@@ -2,11 +2,11 @@
 
 This package is a standalone Office artifact toolkit.
 
-Package: `office-artifact-tool@2.8.33`
+Package: `office-artifact-tool@2.8.36`
 
 Vendored runtime dependencies included for standalone operation:
 
-- `@officer/walnut@0.1.231` — OpenXML/.NET WASM runtime assets used by the package runtime.
+- `@officer/walnut@0.1.242` — OpenXML/.NET WASM runtime assets used by the package runtime.
 - `@officer/embedded-fonts@0.1.1` — embedded font loader and decoder WASM used by the package runtime.
 - `skia-canvas` — native canvas implementation for Node.js, MIT license.
 - `detect-libc` — Apache-2.0 license.
