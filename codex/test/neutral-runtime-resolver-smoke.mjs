@@ -37,7 +37,7 @@ function runPython() {
       "import runtime_tools",
       "print(runtime_tools.dependency_root())",
     ].join("; ")], {
-      env: process.env,
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
