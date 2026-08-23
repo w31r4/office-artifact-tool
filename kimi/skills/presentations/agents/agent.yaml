@@ -1,0 +1,4 @@
+interface:
+  display_name: "Presentation Artifact Tool"
+  short_description: "Create and edit PPTD/PPTX presentations locally"
+  default_prompt: "Use $presentations to create a one-page editable PPTX and validate the result."
