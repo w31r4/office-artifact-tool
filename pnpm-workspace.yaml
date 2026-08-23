@@ -1,5 +1,6 @@
 packages:
-  - .
+  - codex
+  - kimi
 strictDepBuilds: true
 allowBuilds:
   skia-canvas: true

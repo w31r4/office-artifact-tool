@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "partitions": {
+    "codex": {
+      "path": "codex",
+      "packageName": "office-artifact-tool",
+      "publishable": true,
+      "repositoryOnly": false
+    },
+    "kimi": {
+      "path": "kimi",
+      "packageName": "presentation-artifact-tool",
+      "publishable": false,
+      "repositoryOnly": true,
+      "distribution": "local-only",
+      "target": "darwin-arm64",
+      "sourceCommit": "e55fec243ec7fdabd94f96c9a7864aa99974e340"
+    }
+  }
+}

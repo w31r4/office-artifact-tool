@@ -1,45 +1,13 @@
-# office-artifact-tool
+# office-artifact-tool workspace
 
-Standalone ESM package for Office-style artifact generation and manipulation.
+This repository keeps two independent local artifact runtimes separated by source and distribution boundary.
 
-This package is a standalone Office artifact toolkit, distributed under the MIT license.
+## Partitions
 
-## Usage
+- `codex/` — the publishable `office-artifact-tool` JavaScript/WASM package and its repository-only Office skills. Run package, test, and publish commands from this directory.
+- `kimi/` — the private, local-only `presentation-artifact-tool` PPTD/PPTX runtime and presentations Skill. It targets `darwin-arm64` and is built independently from an authorized local source runtime.
 
-```js
-import { Presentation, PresentationFile, Workbook, SpreadsheetFile, DocumentFile } from "office-artifact-tool";
-
-const presentation = Presentation.create({
-  slideSize: { width: 1280, height: 720 },
-});
-
-const file = await PresentationFile.exportPptx(presentation);
-await file.save("deck.pptx");
-```
-
-JSX helpers for presentation composition are exposed as subpath exports:
-
-```js
-import { Fragment } from "office-artifact-tool/presentation-jsx";
-import { jsx, jsxs } from "office-artifact-tool/presentation-jsx/jsx-runtime";
-```
-
-## Exports
-
-- `office-artifact-tool`
-- `office-artifact-tool/presentation-jsx`
-- `office-artifact-tool/presentation-jsx/jsx-runtime`
-- `office-artifact-tool/presentation-jsx/jsx-dev-runtime`
-
-## Runtime contents
-
-The package intentionally vendors the runtime assets required by its ESM runtime:
-
-- `@officer/walnut@0.1.242`, including the OpenXML/.NET WASM assets under `node_modules/@officer/walnut/wasm/`
-- `@officer/embedded-fonts@0.1.1`, including its embedded-font decoder WASM
-- `skia-canvas@3.0.8`, including the native `lib/skia.node` binding
-
-Do not remove those files from the published tarball unless the package runtime is updated to resolve them from another location.
+The two partitions do not share runtime dependencies, do not replace each other's presentation Skill, and are never bundled into the same npm artifact.
 
 ## Verification
 
@@ -48,8 +16,16 @@ npm test
 npm run test:pack
 ```
 
-`npm run test:pack` also builds the tarball, installs it into a clean temporary project, verifies that `skills/**` is absent, loads the embedded font decoder, and exports PPTX/XLSX artifacts there.
+These root commands validate the workspace layout and the publishable Codex package. Kimi requires its local runtime to be materialized before its real-engine suite:
 
-## License
+```sh
+npm --prefix kimi run extract
+npm --prefix kimi run verify
+npm --prefix kimi test
+npm --prefix kimi run test:pack
+npm --prefix kimi run audit
+```
 
-See `LICENSE.md`. This package is distributed under the MIT license.
+## Publishing boundary
+
+Only `codex/` is publishable. The workspace root and `kimi/` are private and repository-only.
