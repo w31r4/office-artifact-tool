@@ -1,0 +1,15 @@
+# Local proprietary runtime payload
+runtime/*/presentation-artifact-engine
+runtime/*/fonts/
+runtime/*/runtime-manifest.json
+
+# Private fixtures and generated output
+local-fixtures/
+dist/
+test-output/
+
+# Local scratch and environment
+*.tmp
+*.log
+.env
+.DS_Store

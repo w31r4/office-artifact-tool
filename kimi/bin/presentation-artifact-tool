@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+
+# Host-neutral launcher for the local presentation runtime.
+# The native engine and packaged fonts remain relocatable beside this script.
+
+set -u
+
+TOOL_NAME="presentation-artifact-tool"
+TARGET="darwin-arm64"
+ENGINE_NAME="presentation-artifact-engine"
+
+fail() {
+  printf '%s: %s\n' "$TOOL_NAME" "$1" >&2
+  exit 1
+}
+
+[ "$(uname -s)" = "Darwin" ] || fail "unsupported platform $(uname -s); only $TARGET is supported"
+[ "$(uname -m)" = "arm64" ] || fail "unsupported architecture $(uname -m); only $TARGET is supported"
+
+# Resolve the launcher itself without requiring realpath. This also resolves a
+# user-bin symlink whose target contains the versioned `current` directory.
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  SOURCE_DIR=$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd) || fail "cannot resolve launcher directory"
+  LINK_TARGET=$(readlink "$SOURCE") || fail "cannot read launcher symlink"
+  case "$LINK_TARGET" in
+    /*) SOURCE="$LINK_TARGET" ;;
+    *) SOURCE="$SOURCE_DIR/$LINK_TARGET" ;;
+  esac
+done
+SCRIPT_DIR=$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd) || fail "cannot resolve launcher directory"
+
+CANDIDATES=()
+LABELS=()
+if [ -n "${PRESENTATION_ARTIFACT_RUNTIME_ROOT:-}" ]; then
+  CANDIDATES+=("$PRESENTATION_ARTIFACT_RUNTIME_ROOT")
+  LABELS+=("PRESENTATION_ARTIFACT_RUNTIME_ROOT")
+fi
+CANDIDATES+=("$SCRIPT_DIR/../runtime/$TARGET")
+LABELS+=("launcher-relative runtime")
+CANDIDATES+=("$PWD/runtime/$TARGET")
+LABELS+=("development runtime")
+
+RUNTIME_ROOT=""
+for candidate in "${CANDIDATES[@]}"; do
+  if [ -d "$candidate" ] && [ ! -L "$candidate" ]; then
+    RUNTIME_ROOT=$(cd -P "$candidate" >/dev/null 2>&1 && pwd)
+    break
+  fi
+done
+
+if [ -z "$RUNTIME_ROOT" ]; then
+  MESSAGE="runtime not found; tried:"
+  for i in "${!CANDIDATES[@]}"; do
+    MESSAGE="$MESSAGE\n  - ${LABELS[$i]}: ${CANDIDATES[$i]}"
+  done
+  fail "$(printf '%b' "$MESSAGE")"
+fi
+
+ENGINE="$RUNTIME_ROOT/$ENGINE_NAME"
+MANIFEST="$RUNTIME_ROOT/runtime-manifest.json"
+FONTS_INDEX="$RUNTIME_ROOT/fonts/fonts.json"
+
+[ -f "$MANIFEST" ] && [ ! -L "$MANIFEST" ] || fail "missing regular runtime-manifest.json in $RUNTIME_ROOT"
+[ -f "$ENGINE" ] && [ ! -L "$ENGINE" ] || fail "missing regular $ENGINE_NAME in $RUNTIME_ROOT"
+[ -x "$ENGINE" ] || fail "$ENGINE_NAME is not executable"
+[ -f "$FONTS_INDEX" ] && [ ! -L "$FONTS_INDEX" ] || fail "missing regular fonts/fonts.json in $RUNTIME_ROOT"
+
+# The native help text retains its original executable label. Normalize only a
+# command token at the beginning of help lines; do not rewrite user paths or
+# arbitrary command output.
+normalize_output() {
+  awk -v tool="$TOOL_NAME" '
+    /^[[:space:]]*[[:alnum:]_-]+-slides([[:space:]]|$)/ {
+      sub(/[[:alnum:]_-]+-slides/, tool)
+    }
+    { print }
+  ' "$1"
+}
+
+TMP_ROOT="${TMPDIR:-${TMP:-/tmp}}"
+OUTPUT_DIR=$(mktemp -d "$TMP_ROOT/presentation-artifact-tool.XXXXXX") || fail "cannot create temporary output directory"
+cleanup() { rm -rf "$OUTPUT_DIR"; }
+trap cleanup EXIT HUP INT TERM
+
+set +e
+PRESENTATION_ARTIFACT_RUNTIME_ROOT="$RUNTIME_ROOT" "$ENGINE" "$@" >"$OUTPUT_DIR/stdout" 2>"$OUTPUT_DIR/stderr"
+STATUS=$?
+set -e
+normalize_output "$OUTPUT_DIR/stdout"
+normalize_output "$OUTPUT_DIR/stderr" >&2
+exit "$STATUS"

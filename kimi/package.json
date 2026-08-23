@@ -1,0 +1,21 @@
+{
+  "name": "presentation-artifact-tool",
+  "version": "0.1.0-local",
+  "private": true,
+  "description": "Local-only PPTD presentation runtime wrapper and host-neutral skill",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "scan": "node scripts/scan-local-source.mjs",
+    "extract": "node scripts/extract-local-runtime.mjs --apply",
+    "verify": "node scripts/verify-install.mjs runtime/darwin-arm64",
+    "build": "node scripts/build-standalone.mjs",
+    "audit": "python3 scripts/audit-neutral-output.py --runtime runtime/darwin-arm64 --skill skills/presentations",
+    "install:skill": "node scripts/install-skill.mjs",
+    "regression": "node scripts/run-local-regression.mjs",
+    "test": "node --test test/*.mjs",
+    "test:pack": "node scripts/build-standalone.mjs && node --test test/packed-install-smoke.mjs"
+  }
+}
