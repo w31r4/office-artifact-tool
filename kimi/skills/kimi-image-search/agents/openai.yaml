@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kimi Image Search"
+  short_description: "Use Kimi agent-gw image search and reverse-image search"
+  default_prompt: "Use $kimi-image-search to search for images for a presentation and cite sources."

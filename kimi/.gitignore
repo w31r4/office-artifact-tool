@@ -1,14 +1,8 @@
-# Local proprietary runtime payload
-runtime/*/presentation-artifact-engine
-runtime/*/fonts/
-runtime/*/runtime-manifest.json
-
-# Private fixtures and generated output
+# Local scratch, fixtures, and environment only. Kimi runtime, fonts, dist archives,
+# upstream binary snapshots, and source Skill zips are repository artifacts.
 local-fixtures/
-dist/
 test-output/
 
-# Local scratch and environment
 *.tmp
 *.log
 .env

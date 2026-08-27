@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "runtimeVersion": "2.2.8-offline.1",
+  "target": "darwin-arm64",
+  "distribution": "local-only",
+  "runtimeTransform": "offline-startup-gate-removed",
+  "files": [
+    {
+      "path": "fonts/01-Liter.ttf",
+      "bytes": 76704,
+      "sha256": "78c4056266ca2c2df72d55e9a5f81226abf69412d1c99d5028ff7ca27df3aed6",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/02-HedvigLettersSans.ttf",
+      "bytes": 80596,
+      "sha256": "b21cd1e64a8f52f38cb352ed7620452de0137eb8f02ac4a7b31459c2ca53563b",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/03-Oranienbaum.ttf",
+      "bytes": 107924,
+      "sha256": "de1cc0f9895fed126f99500f36c4d6634f02ad89694ab55c98d774b4cb911316",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/04-QuattrocentoSans.ttf",
+      "bytes": 89656,
+      "sha256": "d4b95ec2c678e72d81abc4d8a727613f8055e6d4446e27a2409e2399b24ae808",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/05-SortsMillGoudy.ttf",
+      "bytes": 118004,
+      "sha256": "d66e0f0e393f8eaf106a393b3614d3fb814096010ceb0d19fafc8b86c539019c",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/06-Unna.ttf",
+      "bytes": 69464,
+      "sha256": "c64921490179a90d7b5cad33663ed9c7f1a1c5e77f791ea20434ce443d756403",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/07-LuckiestGuy.ttf",
+      "bytes": 58516,
+      "sha256": "6b9d28b42dab1041b3c460df38d313a1c0149ee0669f3e5e97a6e013ef1eab0f",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/08-Coda.ttf",
+      "bytes": 82372,
+      "sha256": "0d162f2335deea967de20e88c12eca3e15a061ddc0d74d8f46ffb39d04e7fa39",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/09-Jersey15.ttf",
+      "bytes": 103716,
+      "sha256": "7bab5daeeb413c2737d583bb1d0a6f6ce71385b9d51f4b29d1de0cd2e2c415d2",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/10-PressStart2P.ttf",
+      "bytes": 116672,
+      "sha256": "3f8c34c4bda6058f014ec13009f38fc446918b2caac904e578cc83e851553d71",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/11-Jersey20Charted.ttf",
+      "bytes": 1348264,
+      "sha256": "f7357c89ae328ee4f7edd5c1d502e5156dcd58eeb4052a72dad6c5ea78f816be",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/12-MiSans.ttf",
+      "bytes": 8091168,
+      "sha256": "8dbca56cef1658536f00711675c9c8b7316d8bc569d9040fa44da29ad87e4b5f",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/13-Noto-Sans-SC.ttf",
+      "bytes": 10606832,
+      "sha256": "04fe444c83022e05efb200ceadd8d41e0d5f22535f622d34f1d82099e656ee88",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/14-SourceHanSerif.ttf",
+      "bytes": 22610956,
+      "sha256": "44d3ce675c9f7630d6d8f37d1617c9ffed36d9f53040ecf81505ece08dfeb3f8",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/15-AlimamaDaoLiTi.ttf",
+      "bytes": 5131288,
+      "sha256": "c8e0381c68c440f1d21894250e00478fa4f50014996d6344b0d6738090684fb3",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/16-AlimamaDongFangDaKai.ttf",
+      "bytes": 5223164,
+      "sha256": "597c167eb9d32a4912b5096d3ea21bf0d7bc5cedcfcf59f82fa6cfdc01f7f2f8",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/17-AlimamaShuHeiTi.ttf",
+      "bytes": 1360492,
+      "sha256": "031fdae69c2dfa4d9938ca554a7205e7f4f3dd7bf1c4d9b3bda0aeb0230b451a",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/18-ZCOOLWenYi.ttf",
+      "bytes": 3972864,
+      "sha256": "18ec233fbc1461f004ef5e4b1ca1dd5101447f8fd3921b95b406b48177c2f627",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/19-ZCOOLQingKeHuangYou.ttf",
+      "bytes": 8326284,
+      "sha256": "f3b7dc88f1cbd8e8eb38412ff557291f6b5759f51c22de345c4278c871a747d3",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/20-FeiboZhengDian.ttf",
+      "bytes": 15987712,
+      "sha256": "a487f1355c8b6eef39f228afc68db8bbec7c804c5f76fac1ee783852859ece06",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/21-ChengRongGuangKeKai.ttf",
+      "bytes": 6281080,
+      "sha256": "4bcde90690b354e3e41f41313c46792934a3c3a7414ee5871e5fdaedfc4c367d",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/22-SmileySans.ttf",
+      "bytes": 2644032,
+      "sha256": "8d0f975e519b75999ba88dc4a48dbcb33f1993739d1a3d7aaaa74c32ff7c7fcc",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/23-FusionPixel.ttf",
+      "bytes": 2045436,
+      "sha256": "45160f81722df5f77708013bad4abdb4fdcfb686cf43e2176070cbd517aae67a",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/24-Long-Cang.ttf",
+      "bytes": 5161692,
+      "sha256": "5ba0e227c60b8406e758fe38be9b3d6ed55916d348562e9f2b00bf4ba8bb998b",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/25-LXGW-Bright.ttf",
+      "bytes": 13540848,
+      "sha256": "f6a6b71b20415be6a852c6a2205ea5458997200140b8909758c696df9bd05503",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/26-ZCOOL-KuaiLe.ttf",
+      "bytes": 3274128,
+      "sha256": "69f2cb55ec36fb5e334daa3229a4c4698e7b4fd2606333086d2baad9b691873c",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/fonts.json",
+      "bytes": 3306,
+      "sha256": "078e3c9ad04644ddce46df774d2f587eaefcbe39f1c23120d3e3128a86c2817f",
+      "mode": "0644"
+    },
+    {
+      "path": "presentation-artifact-engine",
+      "bytes": 27370848,
+      "sha256": "955a5235341f7c3372b5373e7edb884910c6da50d0f191bd4adeb6ac55b6ad73",
+      "mode": "0755"
+    }
+  ]
+}

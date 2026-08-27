@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-08-27",
+  "purpose": "Kimi slides upstream template zip and exact local CLI binary snapshot for office-artifact-tool Kimi partition.",
+  "source": {
+    "templateZip": "/Users/zfang/Downloads/kimi-slides.zip",
+    "binary": "/Users/zfang/.kimi-work/bin/kimi-tools/kimi-slides",
+    "launcher": "/Users/zfang/.kimi-work/bin/kimi-slides",
+    "installState": "/Users/zfang/.kimi-work/bin/kimi-tools/install-state",
+    "appBundle": "/Applications/Kimi.app",
+    "appInfo": {
+      "CFBundleIdentifier": "com.moonshot.kimichat",
+      "CFBundleShortVersionString": "3.2.2",
+      "CFBundleVersion": "3.2.2"
+    }
+  },
+  "files": [
+    {
+      "path": "upstream/kimi-slides/kimi-slides.zip",
+      "bytes": 94337,
+      "sha256": "674bcd2eb5140bc3223b73f897709ff4d3d6820d4dea54e2a4555d3a9023aee9",
+      "mode": "0644"
+    },
+    {
+      "path": "upstream/kimi-tools/darwin-arm64/kimi-slides",
+      "bytes": 27352674,
+      "sha256": "7bbd01936e71dd963e3c265ef22e7a2acc091465f031f6a4e99cd554cf1c175d",
+      "mode": "0755"
+    },
+    {
+      "path": "upstream/kimi-tools/darwin-arm64/kimi-slides-launcher",
+      "bytes": 146,
+      "sha256": "934f2dbc1323fe86e54d57e137891135a86a75b878d8320b6a721dd1fbafc4ac",
+      "mode": "0755"
+    },
+    {
+      "path": "upstream/kimi-tools/darwin-arm64/install-state",
+      "bytes": 323,
+      "sha256": "7395b23b9228892076229ad2957522ecb68765446ca7dc7d5119997bbff69258",
+      "mode": "0644"
+    },
+    {
+      "path": "runtime/darwin-arm64/presentation-artifact-engine",
+      "bytes": 27370848,
+      "sha256": "955a5235341f7c3372b5373e7edb884910c6da50d0f191bd4adeb6ac55b6ad73",
+      "mode": "0755"
+    },
+    {
+      "path": "runtime/darwin-arm64/runtime-manifest.json",
+      "bytes": 5356,
+      "sha256": "aa84336f68b451031d26fca8758b4914ed0132c0eb4f714beb51d9fa8ff4adc8",
+      "mode": "0644"
+    },
+    {
+      "path": "dist/presentation-artifact-tool-0.1.0-local-darwin-arm64.tar.gz",
+      "bytes": 79548123,
+      "sha256": "75cf7c2d0a0dfe0623fecf06d88a6ddf84fcb80cd59ce9de1ca9ff4d5329ee18",
+      "mode": "0644"
+    },
+    {
+      "path": "dist/presentation-artifact-tool-0.1.0-local-darwin-arm64.tar.gz.sidecar",
+      "bytes": 193,
+      "sha256": "afc5d53bb1e13374059b688f0f8e32fe21f1ff5a6963053c25613f805b1beb63",
+      "mode": "0644"
+    }
+  ],
+  "notes": [
+    "kimi-slides.zip contains only the original Skill/reference templates plus macOS resource-fork entries; no executable binary is inside the zip.",
+    "upstream/kimi-tools/darwin-arm64/kimi-slides is the exact local Kimi CLI binary from ~/.kimi-work/bin/kimi-tools.",
+    "runtime/darwin-arm64/presentation-artifact-engine is the repository installable patched/offline runtime binary.",
+    "runtime/darwin-arm64/fonts contains the required font payload referenced by runtime-manifest.json."
+  ]
+}

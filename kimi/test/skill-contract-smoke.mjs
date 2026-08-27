@@ -6,7 +6,7 @@ import path from "node:path";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const auditor = path.join(repoRoot, "scripts", "audit-neutral-output.py");
-const skillRoot = path.join(repoRoot, "skills", "presentations");
+const skillRoot = path.join(repoRoot, "skills", "presentation-artifact-tool");
 
 function readIfExists(relative) {
   const file = path.join(skillRoot, relative);
@@ -37,7 +37,7 @@ function collectSkillText() {
 
 test("SKILL.md frontmatter advertises the pptx/pptd/poster triggers", () => {
   const skill = readIfExists("SKILL.md");
-  assert.ok(skill, "skills/presentations/SKILL.md must exist");
+  assert.ok(skill, "skills/presentation-artifact-tool/SKILL.md must exist");
   const fm = frontmatter(skill);
   assert.ok(fm, "SKILL.md must start with a YAML frontmatter block");
   assert.match(fm, /\bname:\s*presentations\b/, "frontmatter name must be 'presentations'");
