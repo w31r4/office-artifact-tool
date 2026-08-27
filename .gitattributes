@@ -1,0 +1,9 @@
+# Preserve the byte-exact Kimi.app source snapshot, including its original EOF whitespace.
+kimi/skills/presentations/** whitespace=-blank-at-eof
+
+# Keep extracted Kimi runtime/source artifacts opaque in reviews.
+kimi/runtime/**/presentation-artifact-engine binary
+kimi/runtime/**/*.ttf binary
+kimi/dist/*.tar.gz binary
+kimi/upstream/**/*.zip binary
+kimi/upstream/**/kimi-slides binary

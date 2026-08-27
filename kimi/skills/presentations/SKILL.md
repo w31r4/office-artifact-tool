@@ -1,76 +1,103 @@
 ---
-name: presentations
-description: Create, edit, inspect, convert, render, validate, and package editable presentations with the local presentation-artifact-tool runtime. Use for .pptx or .pptd files, slide creation or revision, PPTX-to-PPTD conversion, PPTD-to-PPTX delivery, slide screenshots or contact sheets, presentation QA, and editable posters or infographics that should be delivered as presentation files.
+name: kimi-slides
+description: Create and edit presentations in PPTX format. This skill defines a .pptd intermediate format to simplify OOXML operations. Any task involving the generation or editing of PPTX files must use this skill and no other method. This skill can also be used to read uploaded PPTX files and convert PPTX documents into images. When the user requests an infographic or poster without specifying an image or HTML format, this skill may likewise be used to create it as a PPTX file.
 ---
 
-# Presentations
+# Definition
+kimi-slides is a ppt-generation skill built by Moonshot AI as a first-party skill. It defines a YAML-format intermediate DSL (.pptd) that further abstracts OOXML, making presentation generation effortless. The DSL can be used to generate and render PPTs, and existing pptx files can also be converted into this DSL for editing.
 
-Use `presentation-artifact-tool` as the only presentation runtime. Work with PPTD as the editable source and deliver ordinary files; do not depend on a desktop UI, cloud editor, account, token, or another Office-generation library.
+## The pptd format
+The .pptd format is a simplified abstraction layer over OOXML that follows basic YAML syntax. This abstraction preserves the core content of OOXML (theme, page layout, element positions and definitions, etc.) while removing complex nesting logic such as Masters; every page is self-contained — what you see is what you get. Read reference/pptd.md for the complete definition of this DSL.
 
-## Read the right references
+## Companion CLI
+The skill also ships with a companion CLI tool (pre-installed in the environment) for two-way conversion between pptd and pptx, pptd validation, pptd/pptx screenshot rendering, and more.
+Read reference/cli.md for the complete CLI usage instructions.
 
-- Read `references/cli.md` before invoking the runtime.
-- Read `references/pptd.md` before creating or structurally editing PPTD.
-- Read `references/fonts.md` when choosing fonts or debugging substitutions.
-- Read `references/shapes.md` for supported shapes and styling.
-- Read `references/slides-categories.md` and the matching file below `references/slides-categories/` when choosing a layout category.
-- Read `references/general-poster.md` for editable posters and infographics.
+## PPT production workflow
 
-## Required workflow
+### step1. Read the context thoroughly
+Read **all files uploaded by the user**, the provided URLs, and the pptd format guide `reference/pptd.md` to fully understand the user's requirements.
 
-1. **Inspect inputs and define deliverables.** Preserve the original file. Decide which `.pptd`, `.pptx`, and visual-review files the user needs.
-2. **Create an editable PPTD source.** Convert an existing PPTX or author PPTD v2 directly. Keep source and generated outputs in the task workspace.
-3. **Edit structurally.** Parse and serialize complex YAML. Never use broad string replacement across a PPTD document. A narrowly scoped text edit is acceptable only when immediately followed by `check`.
-4. **Validate source.** Run `presentation-artifact-tool check --level keep` using the exact argument order in `references/cli.md`. Resolve every error before continuing; review warnings rather than hiding them.
-5. **Render and inspect.** Run `screenshot`, then inspect every slide or a contact sheet for clipping, overlap, missing text, broken media, and layout imbalance. Rendering is a visual check, not the sole fidelity proof.
-6. **Package PPTX.** Run `package` to create the requested `.pptx`. Packaging from PPTD is allowed and required for PPTX delivery.
-7. **Reopen the output.** Convert the generated PPTX back to PPTD, run `check`, and render it again. Confirm slide count, important text, and major visual elements.
-8. **Deliver normal files.** Return at least the requested `.pptx`; also retain or deliver the `.pptd` source so the work remains editable. Include screenshots or an overview when visual acceptance matters.
+### step2. Understand the user's requirements
+Understand the user's requirements based on the context:
+1. First determine the purpose of the request
+  - Create a PPT: create a new presentation (from scratch, or from an existing pptx template)
+  - Edit a PPT: edit the user's uploaded PPT (local modifications, single-page beautification, etc.)
+  - Replicate a PPT: replicate a presentation from a non-pptx format (images, PDF, etc.) into pptx format
 
-Do not declare success from command exit codes alone. Both source validation and packaged-output reopening must pass.
+2. Then determine the design direction
+  - Self-directed design: no preference, or only simple style constraints given; you need to fill in or create the design
+  - Design system: the user provides a complete and detailed design scheme covering all color, font, layout, and component specifications
+  - Use a template: a template is provided and must be used
+  - Style transfer: a style reference source is provided (images, web pages, etc.)
 
-## Task routing
+3. Then determine the input type
+  - Topic only: only a PPT topic direction or content requirements for the presentation are given, with no concrete content
+  - Full document: the user provides a complete document (paper, research report, press release, etc.)
+  - Outline: the user provides a page-by-page outline, speech script, or similar content
+  * When the "user input type" is [Full document] or [Outline] and it is not specified whether expansion is allowed: since a page-by-page outline, speech script, or user document can hardly support the full content of a presentation, prefer using search to expand with more relevant material, cases, etc., unless the user explicitly says not to expand
 
-### Create a new deck
+4. Page count
+  - If the user requests a specific page count, the user's requirement takes priority
+  - Page-by-page outline/script provided: match the number of pages in the outline/script
+  - When a complete and relatively structured document is provided / when only a topic is provided: decide the page count yourself based on the document content / search results
 
-- Translate the narrative into a slide outline before writing shapes.
-- Choose a coherent layout category and typography system.
-- Build PPTD v2 with stable IDs and explicit geometry.
-- Follow the required validation, rendering, packaging, and reopening workflow.
+### step3. Generate the presentation based on the user's requirements
 
-### Edit an existing PPTX
+Before generating, first read `reference/pptd.md` to understand the pptd format definition and constraints, and read `reference/cli.md` to learn how to use the companion CLI
 
-- Convert the PPTX to PPTD first.
-- Preserve unrelated slides, notes, media, and theme information where the format exposes them.
-- Make structural changes through parsed data.
-- Compare pre/post slide count and important content before delivery.
+#### Replicating a PPT
+- Analyze the images to estimate element positions, fonts and sizes, etc., and **replicate 1:1 as closely as possible**.
+- When an image contains elements that are hard to replicate directly and cannot be approximated with icons/shapes (e.g., photos, avatars), you may use tools such as bash or python to crop and screenshot the original image
 
-### Read or review a deck
+#### Editing a PPT
+- Convert the user's uploaded pptx file to .pptd format
+- Take screenshots of the converted file, then stitch and compress the screenshots for an overview. Read a few key pages individually afterwards.
+- Locate the pages to edit, and be careful not to affect parts outside the intended scope.
+> The `kimi-slides convert` command is not a perfectly lossless conversion. If the user later reports format errors, garbled content, etc., compare against the original pptx and repair the pptd with reference to the comparison
 
-- Convert to PPTD for structural inspection.
-- Use `check` for document issues and `screenshot` for visual review.
-- Treat screenshots as an aid: charts, icons, gradient text, and line spacing can differ from the final PPTX renderer.
+#### Generating a PPT
+When generating a PPT, adopt different production approaches for different user [design directions]
+##### Self-directed design
+1. Read the design guide `reference/slides_categories.md`, and read the scenario document corresponding to the user's query
+2. Produce the presentation based on the above
 
-### Create an editable poster or infographic
+#### Generating content in other formats
+- When the user explicitly asks for an infographic, poster, or a highly visual single-page design, read `reference/general-poster.md` and implement it as a single-page or few-page editable PPTD; when the user only asks for an image, still build it with PPTD first, then output the image via screenshot or rendering. Do not load this reference file for ordinary PPT requests.
 
-- Use one slide unless the user asks otherwise.
-- Read `references/general-poster.md`.
-- Keep text and visual elements editable; package to PPTX and include a rendered preview.
+##### Design system
+1. Read the general constraints section of the `reference/slides_categories.md` guide, and read the scenario document corresponding to the user's query as the design foundation
+2. Read the user-provided design system document as the presentation style. It is strictly forbidden to reference or mix in other design styles
+3. Produce the presentation with reference to the above
 
-## Quality rules
+##### Using a template
+1. Use `kimi-slides convert` to convert the user's uploaded pptx file into pptd form
+2. Take screenshots of the converted file, then stitch and compress the screenshots for an overview to understand the template's visual style (color scheme, font style, element characteristics, layout characteristics, content density, etc.)
+3. Identify page types; focus on reading special pages such as the cover, summary pages, and section dividers (single-page screenshots, .page files), extracting their page layouts, content structures, reusable components (icons, shapes, smartart, reusable body layout schemes, etc.), and element styles (e.g., whitespace/line/card separators, square/rounded corners, etc.)
+4. Produce the presentation using the template
 
-- Keep all text inside safe bounds and avoid accidental overlap.
-- Prefer a small, consistent type scale and aligned grid.
-- Use supported fonts from `references/fonts.md` when reproducibility matters.
-- Preserve aspect ratio for images and avoid low-resolution stretching.
-- Make charts legible without relying on a screenshot renderer to reproduce every native effect.
-- Record any known fidelity limitation instead of presenting it as fixed.
-- Never fall back to another presentation engine merely because a command fails; inspect the runtime error and correct the PPTD or invocation.
+##### Style transfer
+1. Analyze the reference file's visual style (color scheme, font style, element characteristics, layout characteristics, content density, etc.), page layouts, content structures, reusable components (icons, shapes, smartart, reusable body layout schemes, etc.), and element styles (e.g., whitespace/line/card separators, square/rounded corners, etc.).
+- If the user provides a style reference URL, do not only read the text content; refer to and learn from the page's visual effect more to help understand the style
+2. Produce the presentation using the reference file's style characteristics. You are encouraged to reuse illustrations, fonts, font-size hierarchies, elements, etc. from the original pdf/url
 
-## Command discipline
+### step4. PPT validation
+1. Use the `kimi-slides check` command to validate and repair the generated file over multiple rounds
+2. Use `kimi-slides screenshot` to take screenshots,
+  - After screenshotting, first stitch and compress the single-page screenshots for a quick overview
+  - Refine problematic pages and run multiple rounds of validation and repair
 
-- Run `presentation-artifact-tool <subcommand> --help` when a flag is uncertain.
-- Quote every path.
-- Write outputs to new paths until validation completes.
-- Preserve intermediate PPTD and screenshots through final QA.
-- Do not mutate an installed runtime or its font directory.
+Note: the current screenshot CLI may have bugs where the result differs from actual rendering. Known issues:
+1. Icons degrade into circles
+2. Gradient text may degrade into a solid color
+3. The line spacing of some text may differ from the actual rendering
+4. The screenshot engine currently cannot render candlestick, treemap, sunburst, and sankey charts; horizontal bar charts; or charts that use an `xAxis` array with `xAxisIndex`
+These issues exist only in the screenshot CLI and do not affect user delivery; they can be ignored.
+
+### step5. PPT delivery
+1. Delivery format: deliver the presentation in `.pptd` format so the user can edit it and continue refining it across multiple rounds of conversation.
+2. Delivery method: **at the end of every response, always output a `kimi_ref` placeholder in the following format** to deliver the `.pptd` file to the user:
+  - Format: `<KIMI_REF type="kimi-slides" path="/abs/path/<file_name>.pptd" />`
+  - `type` must be `kimi-slides`, and `path` must point to the `.pptd` file using an absolute path.
+3. Delivery result: after the `kimi_ref` placeholder is output, it is rendered as a PPT card in the app. The user can click the card to open the editor, where the presentation can be edited and annotated through the GUI. The only way to export it as a PPTX or image is to click the export button in the upper-right corner of the editor. Do not use any other method to export a PPTX.
+4. If the user strongly requests a PPTX export, direct them to export it from the editor. If, after multiple rounds of feedback, they still cannot export it, cannot find the editor, or cannot find the export button, direct them to submit feedback. Do not use the `kimi-slides` command to export a PPTX.

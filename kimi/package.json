@@ -2,7 +2,7 @@
   "name": "presentation-artifact-tool",
   "version": "0.1.0-local",
   "private": true,
-  "description": "Local-only PPTD presentation runtime wrapper and host-neutral skill",
+  "description": "Repository-only Kimi-derived PPTD runtime, Skills, and search tooling",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -12,8 +12,12 @@
     "extract": "node scripts/extract-local-runtime.mjs --apply",
     "verify": "node scripts/verify-install.mjs runtime/darwin-arm64",
     "build": "node scripts/build-standalone.mjs",
-    "audit": "python3 scripts/audit-neutral-output.py --runtime runtime/darwin-arm64 --skill skills/presentations",
+    "audit": "python3 scripts/audit-neutral-output.py --runtime runtime/darwin-arm64 --skill skills/presentation-artifact-tool",
     "install:skill": "node scripts/install-skill.mjs",
+    "install:original-skill": "node scripts/install-skill.mjs --original",
+    "install:search-skill": "node scripts/install-skill.mjs --search",
+    "search:image": "python3 skills/kimi-image-search/scripts/search_image.py",
+    "search:image:dry-run": "python3 skills/kimi-image-search/scripts/search_image.py --dry-run",
     "regression": "node scripts/run-local-regression.mjs",
     "test": "node --test test/*.mjs",
     "test:pack": "node scripts/build-standalone.mjs && node --test test/packed-install-smoke.mjs"

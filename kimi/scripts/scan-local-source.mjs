@@ -63,7 +63,7 @@ async function firstExisting(candidates) {
   return null;
 }
 
-async function inventoryTree(root) {
+export async function inventoryTree(root) {
   if (!root) return null;
   const files = [];
   async function visit(current, relative = "") {

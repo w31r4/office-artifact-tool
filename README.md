@@ -5,7 +5,7 @@ This repository keeps two independent local artifact runtimes separated by sourc
 ## Partitions
 
 - `codex/` — the publishable `office-artifact-tool` JavaScript/WASM package and its repository-only Office skills. Run package, test, and publish commands from this directory.
-- `kimi/` — the private, local-only `presentation-artifact-tool` PPTD/PPTX runtime and presentations Skill. It targets `darwin-arm64` and is built independently from an authorized local source runtime.
+- `kimi/` — private, repository-only Kimi-derived research and local tooling: tracked `darwin-arm64` PPTD/PPTX runtime binary, required fonts, distributable runtime archive, upstream Kimi `kimi-slides` binary/template snapshot, the exact original `kimi-slides` Skill tree, and Kimi search wrappers/reports. The packaged presentation runtime is built independently from the local Kimi source runtime.
 
 The two partitions do not share runtime dependencies, do not replace each other's presentation Skill, and are never bundled into the same npm artifact.
 

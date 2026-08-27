@@ -53,6 +53,14 @@ await Promise.all([
   assertExists("kimi/bin/presentation-artifact-tool"),
   assertExists("kimi/scripts/patch-offline-runtime.mjs"),
   assertExists("kimi/skills/presentations/SKILL.md"),
+  assertExists("kimi/skills/presentation-artifact-tool/SKILL.md"),
+  assertExists("kimi/skills/kimi-image-search/SKILL.md"),
+  assertExists("kimi/skills/kimi-image-search/scripts/search_image.py"),
+  assertExists("kimi/reports/kimi-image-search-analysis.md"),
+  assertExists("kimi/upstream/kimi-slides/kimi-slides.zip"),
+  assertExists("kimi/upstream/kimi-tools/darwin-arm64/kimi-slides"),
+  assertExists("kimi/runtime/darwin-arm64/presentation-artifact-engine"),
+  assertExists("kimi/dist/presentation-artifact-tool-0.1.0-local-darwin-arm64.tar.gz"),
   assertExists("kimi/test/one-page-roundtrip-smoke.mjs"),
 ]);
 

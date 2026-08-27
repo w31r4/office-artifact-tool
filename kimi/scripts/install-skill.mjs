@@ -5,36 +5,99 @@ import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { EXPECTED_SKILL_TREE_SHA256, inventoryTree } from "./scan-local-source.mjs";
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = path.join(PROJECT_ROOT, "skills", "presentations");
-const TARGET = path.resolve(
-  process.env.PRESENTATION_ARTIFACT_SKILL_HOME ||
-    path.join(homedir(), ".enter", "skills", "presentation-artifact-tool"),
-);
+const args = process.argv.slice(2);
+const original = args.includes("--original");
+const search = args.includes("--search");
+const unknown = args.filter((arg) => arg !== "--original" && arg !== "--search");
+if (unknown.length > 0) throw new Error(`Unknown arguments: ${unknown.join(", ")}`);
+if (original && search) throw new Error("Choose only one skill profile: --original or --search");
+
+const profile = search
+  ? {
+      source: path.join(PROJECT_ROOT, "skills", "kimi-image-search"),
+      target: path.resolve(
+        process.env.KIMI_IMAGE_SEARCH_SKILL_HOME || path.join(homedir(), ".enter", "skills", "kimi-image-search"),
+      ),
+      required: [
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/protocol.md",
+        "scripts/search_image.py",
+      ],
+    }
+  : original
+  ? {
+      source: path.join(PROJECT_ROOT, "skills", "presentations"),
+      target: path.resolve(
+        process.env.KIMI_SLIDES_SKILL_HOME || path.join(homedir(), ".enter", "skills", "kimi-slides"),
+      ),
+      required: [
+        "SKILL.md",
+        "reference/cli.md",
+        "reference/pptd.md",
+        "reference/fonts.md",
+        "reference/shapes.md",
+        "reference/general-poster.md",
+        "reference/slides_categories.md",
+        "reference/slides_categories/analysis-decision.md",
+        "reference/slides_categories/business-plan.md",
+        "reference/slides_categories/management-report.md",
+        "reference/slides_categories/academic-research.md",
+        "reference/slides_categories/education-training.md",
+        "reference/slides_categories/tech-engineering.md",
+        "reference/slides_categories/brand-creative.md",
+      ],
+    }
+  : {
+      source: path.join(PROJECT_ROOT, "skills", "presentation-artifact-tool"),
+      target: path.resolve(
+        process.env.PRESENTATION_ARTIFACT_SKILL_HOME ||
+          path.join(homedir(), ".enter", "skills", "presentation-artifact-tool"),
+      ),
+      required: [
+        "SKILL.md",
+        "agents/agent.yaml",
+        "references/cli.md",
+        "references/pptd.md",
+        "references/fonts.md",
+        "references/shapes.md",
+      ],
+    };
 
 async function validateTree(root) {
-  const required = [
-    "SKILL.md",
-    "agents/agent.yaml",
-    "references/cli.md",
-    "references/pptd.md",
-    "references/fonts.md",
-    "references/shapes.md",
-  ];
-  for (const relative of required) {
+  for (const relative of profile.required) {
     const info = await stat(path.join(root, relative));
     if (!info.isFile()) throw new Error(`Missing skill file: ${relative}`);
   }
-  try {
-    await stat(path.join(root, "agents", "openai.yaml"));
-    throw new Error("Host-specific agent metadata is not allowed");
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
+
   const skill = await readFile(path.join(root, "SKILL.md"), "utf8");
-  if (!skill.includes("name: presentations") || !skill.includes("presentation-artifact-tool")) {
-    throw new Error("Skill contract is incomplete");
+  if (search) {
+    if (!skill.includes("name: kimi-image-search") || !skill.includes("search_image")) {
+      throw new Error("Kimi image search Skill contract is incomplete");
+    }
+  } else if (original) {
+    if (!skill.includes("name: kimi-slides") || !skill.includes("<KIMI_REF type=\"kimi-slides\"")) {
+      throw new Error("Original Kimi Skill contract is incomplete");
+    }
+    const inventory = await inventoryTree(root);
+    if (inventory.sha256 !== EXPECTED_SKILL_TREE_SHA256) {
+      throw new Error(
+        `Original Kimi Skill tree drifted: expected ${EXPECTED_SKILL_TREE_SHA256}, got ${inventory.sha256}`,
+      );
+    }
+  } else {
+    try {
+      await stat(path.join(root, "agents", "openai.yaml"));
+      throw new Error("Host-specific agent metadata is not allowed");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    if (!skill.includes("name: presentations") || !skill.includes("presentation-artifact-tool")) {
+      throw new Error("Host-neutral Skill contract is incomplete");
+    }
   }
 
   async function visit(current, relative = "") {
@@ -53,28 +116,34 @@ async function validateTree(root) {
 }
 
 async function main() {
-  await validateTree(SOURCE);
-  await mkdir(path.dirname(TARGET), { recursive: true, mode: 0o755 });
-  const stage = path.join(path.dirname(TARGET), `.${path.basename(TARGET)}.stage-${process.pid}-${Date.now()}`);
-  const backup = path.join(path.dirname(TARGET), `.${path.basename(TARGET)}.backup-${process.pid}-${Date.now()}`);
+  await validateTree(profile.source);
+  await mkdir(path.dirname(profile.target), { recursive: true, mode: 0o755 });
+  const stage = path.join(
+    path.dirname(profile.target),
+    `.${path.basename(profile.target)}.stage-${process.pid}-${Date.now()}`,
+  );
+  const backup = path.join(
+    path.dirname(profile.target),
+    `.${path.basename(profile.target)}.backup-${process.pid}-${Date.now()}`,
+  );
   await rm(stage, { recursive: true, force: true });
-  await cp(SOURCE, stage, { recursive: true, errorOnExist: true, force: false });
+  await cp(profile.source, stage, { recursive: true, errorOnExist: true, force: false });
   await validateTree(stage);
 
   let hadTarget = false;
   try {
-    await stat(TARGET);
+    await stat(profile.target);
     hadTarget = true;
-    await rename(TARGET, backup);
+    await rename(profile.target, backup);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
 
   try {
-    await rename(stage, TARGET);
+    await rename(stage, profile.target);
   } catch (error) {
     await rm(stage, { recursive: true, force: true });
-    if (hadTarget) await rename(backup, TARGET);
+    if (hadTarget) await rename(backup, profile.target);
     throw error;
   }
   if (hadTarget) {
@@ -83,7 +152,7 @@ async function main() {
     });
   }
 
-  process.stdout.write(`${TARGET}\n`);
+  process.stdout.write(`${profile.target}\n`);
 }
 
 main().catch((error) => {

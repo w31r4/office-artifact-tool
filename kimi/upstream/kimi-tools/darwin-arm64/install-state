@@ -1,0 +1,7 @@
+schema_version=1
+release_version=2.2.8-4b26a3be
+platform=darwin-arm64
+binary_sha256=879b31f2a3c9fd08278dbf9eaab01e76b7b6e2334516dcae724e7e86ede2f988
+fonts_version=6610fed257f65cb5f837ec1156f3d940caf0ca4622c11349535a84e8bbb81966
+fonts_installed=true
+asset_base_url=https://statics.kimi.ai/kimi-ppt-cli-native/2.2.8-4b26a3be

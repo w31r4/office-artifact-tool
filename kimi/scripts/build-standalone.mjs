@@ -139,7 +139,7 @@ async function main() {
   const verifierSrc = path.join(root, "scripts", "verify-install.mjs");
   const installerSrc = path.join(root, "scripts", "install.sh");
   const runtimeSrc = path.join(root, "runtime", PLATFORM_TARGET);
-  const skillsSrc = path.join(root, "skills", "presentations");
+  const skillsSrc = path.join(root, "skills", "presentation-artifact-tool");
 
   // Validate the runtime payload before packaging. Honor an existing manifest
   // if present; otherwise generate one from the payload on disk.

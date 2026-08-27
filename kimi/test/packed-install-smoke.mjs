@@ -34,7 +34,7 @@ function tmp() {
 async function makeSourceRoot(root) {
   mkdirSync(path.join(root, "bin"), { recursive: true });
   mkdirSync(path.join(root, "scripts"), { recursive: true });
-  mkdirSync(path.join(root, "skills", "presentations"), { recursive: true });
+  mkdirSync(path.join(root, "skills", "presentation-artifact-tool"), { recursive: true });
   const rt = path.join(root, "runtime", "darwin-arm64", "fonts");
   mkdirSync(rt, { recursive: true });
 
@@ -44,7 +44,7 @@ async function makeSourceRoot(root) {
   cpSync(path.join(REPO_ROOT, "scripts", "install.sh"), path.join(root, "scripts", "install.sh"));
   chmodSync(path.join(root, "scripts", "install.sh"), 0o755);
 
-  writeFileSync(path.join(root, "skills", "presentations", "SKILL.md"), "# Presentations\nLocal skill.\n");
+  writeFileSync(path.join(root, "skills", "presentation-artifact-tool", "SKILL.md"), "# Presentations\nLocal skill.\n");
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "presentation-artifact-tool", version: VERSION }) + "\n");
 
   const runtimeRoot = path.join(root, "runtime", "darwin-arm64");

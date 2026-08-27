@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-23T11:06:35.353Z",
+  "applied": true,
+  "target": "/Users/zfang/workspace/office-artifact-tool/kimi/runtime/darwin-arm64",
+  "sourceEngineSha256": "7bbd01936e71dd963e3c265ef22e7a2acc091465f031f6a4e99cd554cf1c175d",
+  "expectedSourceEngineSha256": "7bbd01936e71dd963e3c265ef22e7a2acc091465f031f6a4e99cd554cf1c175d",
+  "offlineEngineSha256": "955a5235341f7c3372b5373e7edb884910c6da50d0f191bd4adeb6ac55b6ad73",
+  "runtimeTransform": "offline-startup-gate-removed",
+  "patch": {
+    "changed": true,
+    "patchOffset": 15738700,
+    "originalInstructionSha256": "f4c87667cff6c40bfe92437defcab768e71a72958f812701ac55b0f5683c5381",
+    "replacementInstructionSha256": "337641f0b46559aeff4fa6d74a198370e251015444fa72308b8aaf10b5472777",
+    "sourceSha256": "7bbd01936e71dd963e3c265ef22e7a2acc091465f031f6a4e99cd554cf1c175d",
+    "unsignedSha256": "9d25fb2dc8a400e7e29b219c1cbd628098cf99d26ec54052f976ff30cca8b981",
+    "outputSha256": "955a5235341f7c3372b5373e7edb884910c6da50d0f191bd4adeb6ac55b6ad73",
+    "signature": "ad-hoc"
+  },
+  "installStateDeclaredHashes": [
+    "879b31f2a3c9fd08278dbf9eaab01e76b7b6e2334516dcae724e7e86ede2f988",
+    "6610fed257f65cb5f837ec1156f3d940caf0ca4622c11349535a84e8bbb81966"
+  ],
+  "installStateDeclaresActualEngineHash": false,
+  "installStateDeclaresReleaseArchiveHash": true,
+  "skillCopiesByteIdentical": true,
+  "upstreamReleaseIdentity": "secondary-confirmed-byte-identical"
+}
