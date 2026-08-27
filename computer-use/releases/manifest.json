@@ -1,0 +1,20 @@
+{
+  "artifacts": [
+    {
+      "package": "@enter-pro/computer-use",
+      "version": "0.1.0",
+      "file": "enter-pro-computer-use-0.1.0.tgz",
+      "sha256": "fd4686e03bdaada87ff4ef77f00ebcf8d6d4b41547852e445240d9724be1ae60",
+      "status": "verified",
+      "runtime": "Uses the signed Codex bootstrap runtime."
+    },
+    {
+      "package": "@enter-pro/computer-use",
+      "version": "0.2.0",
+      "file": "enter-pro-computer-use-0.2.0.tgz",
+      "sha256": "a2d2b344efc24bfbc285105a542dc58aaaeccb71abecbc84ed6aa06390783c6a",
+      "status": "experimental",
+      "runtime": "Codex-free prototype path; full macOS signing and TCC validation remains incomplete."
+    }
+  ]
+}
